@@ -5,7 +5,6 @@ import com.example.christmastrees.util.AudioManager
 import com.example.christmastrees.util.ProfileManager
 import com.example.christmastrees.util.SettingsManager
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 
 class MainApplication : Application() {
     override fun onCreate() {

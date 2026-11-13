@@ -1,15 +1,12 @@
 package com.example.christmastrees.ui.screens
 
 import android.Manifest
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color as AndroidColor
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
-import androidx.appcompat.widget.AppCompatImageView
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
@@ -17,45 +14,40 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.AppCompatImageView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Divider
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
-import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.runtime.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.Checkbox
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.viewinterop.AndroidView
-import com.example.christmastrees.data.CustomMarkerType
 import com.example.christmastrees.data.MarkerSize
+import com.example.christmastrees.util.SettingsManager
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import com.example.christmastrees.data.MarkerType
 import com.example.christmastrees.data.MarkerTypeOrCustom
-import com.example.christmastrees.data.CUSTOM_MARKER_PREFIX
 import com.example.christmastrees.ui.components.GarlandOverlay
 import com.example.christmastrees.ui.components.LabelOverlay
 import com.example.christmastrees.ui.components.MarkerPickerBottomSheet
@@ -66,15 +58,92 @@ import com.example.christmastrees.viewmodel.MarkersViewModel
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
+import android.graphics.Color as AndroidColor
 import org.osmdroid.views.overlay.Marker as OsmdroidMarker
+
+private fun createCartoDBTileSource(
+    name: String,
+    subdomains: Array<String>,
+    pathPrefix: String
+): OnlineTileSourceBase {
+    val urlTemplate = "https://{s}$pathPrefix"
+    return object : OnlineTileSourceBase(
+        name,
+        1,
+        19,
+        256,
+        urlTemplate,
+        subdomains
+    ) {
+        override fun getTileURLString(pMapTileIndex: org.osmdroid.tileprovider.MapTileIndex): String {
+            val subdomain = if (subdomains.isNotEmpty()) {
+                subdomains[(pMapTileIndex.x + pMapTileIndex.y) % subdomains.size]
+            } else {
+                subdomains.firstOrNull() ?: ""
+            }
+            return urlTemplate
+                .replace("{s}", subdomain)
+                .replace("{x}", pMapTileIndex.x.toString())
+                .replace("{y}", pMapTileIndex.y.toString())
+                .replace("{z}", pMapTileIndex.zoomLevel.toString())
+        }
+    }
+}
+
+private object MapTileSources {
+
+    private val LIGHT_SOURCE = createCartoDBTileSource(
+        "CartoDB_Positron",
+        arrayOf("a.basemaps.cartocdn.com", "b.basemaps.cartocdn.com", "c.basemaps.cartocdn.com", "d.basemaps.cartocdn.com"),
+        "/light_all/{z}/{x}/{y}.png"
+    )
+
+    private val DARK_SOURCE = createCartoDBTileSource(
+        "CartoDB_Dark",
+        arrayOf("a.basemaps.cartocdn.com", "b.basemaps.cartocdn.com", "c.basemaps.cartocdn.com", "d.basemaps.cartocdn.com"),
+        "/dark_all/{z}/{x}/{y}.png"
+    )
+
+    private val NATURE_SOURCE = createCartoDBTileSource(
+        "CartoDB_Voyager",
+        arrayOf("a.basemaps.cartocdn.com", "b.basemaps.cartocdn.com", "c.basemaps.cartocdn.com", "d.basemaps.cartocdn.com"),
+        "/voyager_all/{z}/{x}/{y}.png"
+    )
+
+    fun createTileProvider(context: android.content.Context, style: String): org.osmdroid.tileprovider.MapTileProviderBasic {
+        val tileSource = when (style) {
+            SettingsManager.MAP_STYLE_LIGHT -> LIGHT_SOURCE
+            SettingsManager.MAP_STYLE_DARK -> DARK_SOURCE
+            SettingsManager.MAP_STYLE_NATURE -> NATURE_SOURCE
+            else -> TileSourceFactory.MAPNIK
+        }
+        return org.osmdroid.tileprovider.MapTileProviderBasic(
+            context,
+            tileSource
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapScreen(
     viewModel: MarkersViewModel = MarkersViewModel.LocalMarkersViewModel.current ?: throw IllegalStateException("MarkersViewModel not provided"),
     showPicker: Boolean,
-    onPickerStateChanged: (Boolean) -> Unit
+    onPickerStateChanged: (Boolean) -> Unit,
+    isWorldMapMode: Boolean = false
 ) {
+    // SPB bounds constants — tight crop of the city
+    val SPB_NORTH = 60.00
+    val SPB_SOUTH = 59.80
+    val SPB_WEST = 29.95
+    val SPB_EAST = 30.55
+    val SPB_CENTER = GeoPoint(59.9343, 30.3351)
+
+    var currentIsWorldMapMode by remember { mutableStateOf(isWorldMapMode) }
+    LaunchedEffect(isWorldMapMode) {
+        currentIsWorldMapMode = isWorldMapMode
+    }
+
     val context = LocalContext.current
     val uiState = viewModel.uiState
     val markers = viewModel.markers
@@ -91,8 +160,46 @@ fun MapScreen(
     val userLocation = remember { mutableStateOf<GeoPoint?>(null) }
     var userMarker by remember { mutableStateOf<OsmdroidMarker?>(null) }
     val mapViewRef = remember { mutableStateOf<MapView?>(null) }
+
+    // Switch map position and bounds when mode changes
+    LaunchedEffect(isWorldMapMode) {
+        val mv = mapViewRef.value ?: return@LaunchedEffect
+        Handler(Looper.getMainLooper()).post {
+            if (isWorldMapMode) {
+                // World mode: global bounds with reasonable limits
+                mv.setScrollableAreaLimitLatitude(85.0, -85.0, 2)
+                mv.setScrollableAreaLimitLongitude(-180.0, 180.0, 2)
+                mv.controller.setCenter(GeoPoint(59.9343, 30.3351))
+                mv.controller.setZoom(13.0)
+            } else {
+                // SPB mode: tight bounds
+                mv.setScrollableAreaLimitLatitude(SPB_NORTH, SPB_SOUTH, 10)
+                mv.setScrollableAreaLimitLongitude(SPB_WEST, SPB_EAST, 10)
+                mv.controller.setCenter(GeoPoint(59.9343, 30.3351))
+                mv.controller.setZoom(13.0)
+            }
+        }
+    }
+    
     var activeProfile by remember { mutableStateOf(ProfileManager.getActiveProfile(context.applicationContext)) }
     var prefs by remember { mutableStateOf(context.getSharedPreferences("map_settings_$activeProfile", android.content.Context.MODE_PRIVATE)) }
+    var currentMapStyle by remember { mutableStateOf(SettingsManager.getMapStyle(context, activeProfile)) }
+
+    // Reload map style when profile changes
+    LaunchedEffect(activeProfile) {
+        prefs = context.getSharedPreferences("map_settings_$activeProfile", android.content.Context.MODE_PRIVATE)
+        currentMapStyle = SettingsManager.getMapStyle(context, activeProfile)
+    }
+
+    // Reapply tile provider when map style changes
+    LaunchedEffect(currentMapStyle) {
+        val mv = mapViewRef.value ?: return@LaunchedEffect
+        Handler(Looper.getMainLooper()).post {
+            mv.tileProvider = MapTileSources.createTileProvider(context, currentMapStyle)
+            mv.invalidate()
+        }
+    }
+
     var showSizeDropdown by remember { mutableStateOf(false) }
     var labeledMarkerIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var labelOverlays by remember { mutableStateOf<List<LabelOverlay>>(emptyList()) }
@@ -234,7 +341,9 @@ fun MapScreen(
     // Center map on location when requested
     LaunchedEffect(uiState.centerOnLocation, uiState.currentLocation) {
         if (uiState.centerOnLocation && uiState.currentLocation != null) {
-            val geoPoint = GeoPoint(uiState.currentLocation!!.latitude, uiState.currentLocation!!.longitude)
+            var lat = uiState.currentLocation!!.latitude.coerceIn(SPB_SOUTH, SPB_NORTH)
+            var lng = uiState.currentLocation!!.longitude.coerceIn(SPB_WEST, SPB_EAST)
+            val geoPoint = GeoPoint(lat, lng)
             mapViewRef.value?.controller?.setCenter(geoPoint)
             mapViewRef.value?.controller?.setZoom(16.0)
             viewModel.uiState = viewModel.uiState.copy(centerOnLocation = false)
@@ -320,22 +429,14 @@ fun MapScreen(
                 try {
                     val mapView = MapView(ctx)
                     
-                    // Use standard OSM tile source
-                    mapView.tileProvider = org.osmdroid.tileprovider.MapTileProviderBasic(
-                        ctx,
-                        TileSourceFactory.MAPNIK
-                    )
+                    // Apply tile source based on selected map style
+                    mapView.tileProvider = MapTileSources.createTileProvider(ctx, currentMapStyle)
                     
-                    // Load saved position or default to Moscow
-                    val activeProfile = ProfileManager.getActiveProfile(context.applicationContext)
-                    val profilePrefs = context.getSharedPreferences("map_settings_$activeProfile", android.content.Context.MODE_PRIVATE)
-                    val savedLat = profilePrefs.getFloat("lat", 55.7558f)
-                    val savedLon = profilePrefs.getFloat("lon", 37.6173f)
-                    val savedZoom = profilePrefs.getFloat("zoom", 12f)
-                    
-                    // Set initial position
-                    mapView.controller.setZoom(savedZoom.toDouble())
-                    mapView.controller.setCenter(GeoPoint(savedLat.toDouble(), savedLon.toDouble()))
+                    // Set initial SPB bounds and position
+                    mapView.setScrollableAreaLimitLatitude(SPB_NORTH, SPB_SOUTH, 10)
+                    mapView.setScrollableAreaLimitLongitude(SPB_WEST, SPB_EAST, 10)
+                    mapView.controller.setZoom(12.0)
+                    mapView.controller.setCenter(GeoPoint(59.9343, 30.3351))
                     
                     // Add user location marker
                     userMarker = OsmdroidMarker(mapView).apply {
@@ -344,7 +445,7 @@ fun MapScreen(
                     }
                     mapView.overlays.add(userMarker)
                     
-                    // Disable osmdroid's built-in multi-touch controls (they add zoom buttons)
+                    // Disable osmdroid's built-in pinch-to-zoom and zoom buttons in SPB mode
                     mapView.setMultiTouchControls(false)
                     
                     // Implement custom pinch-to-zoom without zoom buttons
@@ -355,12 +456,18 @@ fun MapScreen(
                                 val currentZoom = mapView.zoomLevelDouble
                                 val zoomDelta = (detector.scaleFactor - 1f) * 2
                                 val newZoom = currentZoom + zoomDelta
-                                val clampedZoom = newZoom.coerceIn(2.0, 20.0)
+                                // Clamp zoom: SPB mode 12.0-18.0, World mode 2.0-20.0
+                                val clampedZoom = if (!currentIsWorldMapMode) {
+                                        newZoom.coerceIn(12.0, 19.0)
+                                } else {
+                                    newZoom.coerceIn(2.0, 19.0)
+                                }
                                 mapView.controller.setZoom(clampedZoom)
                                 return true
                             }
                         }
                     )
+                    
                     fun saveMapPosition(mv: MapView) {
                         val activeProfile = ProfileManager.getActiveProfile(context.applicationContext)
                         val profilePrefs = context.getSharedPreferences("map_settings_$activeProfile", android.content.Context.MODE_PRIVATE)
@@ -374,7 +481,6 @@ fun MapScreen(
                     
                     // Add tap listener with null check
                     var lastSaveTime = 0L
-                    var lastTapTime = 0L
                     
                     mapView.setOnTouchListener(object : View.OnTouchListener {
                         override fun onTouch(v: View?, event: MotionEvent?): Boolean {
@@ -382,20 +488,9 @@ fun MapScreen(
                                 // Handle pinch-to-zoom
                                 scaleDetector.onTouchEvent(event)
                                 
-                                // Block double-tap to prevent zoom
-                                if (event.action == MotionEvent.ACTION_DOWN) {
-                                    val now = System.currentTimeMillis()
-                                    if (now - lastTapTime < 300L) {
-                                        lastTapTime = now
-                                        return true // Block double-tap
-                                    }
-                                    lastTapTime = now
-                                }
-                                
                                 when (event.action) {
                                     MotionEvent.ACTION_MOVE -> {
                                         if (isDraggingMarker && draggingMarkerId != null) {
-                                            // Dragging a marker - only update visual position
                                             val proj = mapView.projection
                                             if (proj != null) {
                                                 val newGeoPoint = proj.fromPixels(event.x.toInt(), event.y.toInt())
@@ -414,7 +509,7 @@ fun MapScreen(
                                                     }
                                                 }
                                             }
-                                            return true // Consume event to prevent map panning
+                                            return true
                                         }
                                         // Debounce saves during movement
                                         val now = System.currentTimeMillis()
@@ -427,7 +522,6 @@ fun MapScreen(
                                         saveMapPosition(mapView)
                                         
                                         if (isDraggingMarker && draggingMarkerId != null) {
-                                            // Save the final position
                                             val proj = mapView.projection
                                             if (proj != null) {
                                                 val tappedGeoPoint = proj.fromPixels(event.x.toInt(), event.y.toInt())
@@ -437,28 +531,26 @@ fun MapScreen(
                                                         if (marker.title != null && marker.title != "Вы здесь") {
                                                             val markerId = marker.title.toLongOrNull()
                                                             if (markerId == draggingMarkerId) {
-                                                                viewModel.moveMarker(markerId!!, tappedGeoPoint.latitude, tappedGeoPoint.longitude)
+                                                                val clampedLat = tappedGeoPoint.latitude.coerceIn(SPB_SOUTH, SPB_NORTH)
+                                                                val clampedLng = tappedGeoPoint.longitude.coerceIn(SPB_WEST, SPB_EAST)
+                                                                viewModel.moveMarker(markerId!!, clampedLat, clampedLng)
                                                                 break
                                                             }
                                                         }
                                                     }
                                                 }
                                             }
-                                            // Finish drag mode
                                             isDraggingMarker = false
                                             draggingMarkerId = null
                                         } else if (pendingMarkerType.value != null) {
-                                            // Placing a new marker
                                             val proj = mapView.projection
                                             if (proj != null) {
                                                 val latLng = proj.fromPixels(event.x.toInt(), event.y.toInt())
                                                 if (latLng != null) {
+                                                    var placeLat = latLng.latitude.coerceIn(SPB_SOUTH, SPB_NORTH)
+                                                    var placeLng = latLng.longitude.coerceIn(SPB_WEST, SPB_EAST)
                                                     try {
-                                                        viewModel.placeMarker(
-                                                            latLng.latitude,
-                                                            latLng.longitude,
-                                                            pendingMarkerType.value!!
-                                                        )
+                                                        viewModel.placeMarker(placeLat, placeLng, pendingMarkerType.value!!)
                                                         pendingMarkerType.value = null
                                                     } catch (e: Exception) {
                                                         Handler(Looper.getMainLooper()).post {
@@ -469,11 +561,9 @@ fun MapScreen(
                                                 }
                                             }
                                         } else if (showContextMenu) {
-                                            // Close context menu when tapping outside of it
                                             showContextMenu = false
                                             contextMenuOpenedMarkerId = null
                                         } else {
-                                            // Check if tap is on an existing marker (pixel-based hitbox)
                                             val proj = mapView.projection
                                             if (proj != null) {
                                                 val currentMarkers = mapView.overlays.filterIsInstance<OsmdroidMarker>()
@@ -481,17 +571,13 @@ fun MapScreen(
                                                     if (marker.title != null && marker.title != "Вы здесь") {
                                                         val markerScreenPos = proj.toPixels(marker.position, null)
                                                         if (markerScreenPos != null) {
-                                                            // Find the marker size from ViewModel to calculate hitbox
                                                             val markerId = marker.title.toLongOrNull()
                                                             val markerSize = markerId?.let { id -> markers.find { it.id == id }?.markerSize() }
                                                             val hitboxScale = markerSize?.iconScale ?: 1.0f
-                                                            
-                                                            // Adjust for emoji visual center (anchor is at bottom, emoji is drawn higher)
                                                             val emojiVisualCenterY = markerScreenPos.y - (40f * hitboxScale)
                                                             val dx = event.x - markerScreenPos.x
                                                             val dy = event.y - emojiVisualCenterY
                                                             val distance = kotlin.math.sqrt(dx * dx + dy * dy)
-                                                            // Hitbox scales with zoom and marker size
                                                             val hitboxRadius = (60f * (10f / mapView.zoomLevel)) * hitboxScale
                                                             if (distance < hitboxRadius) {
                                                                 val markerId = marker.title.toLongOrNull()
@@ -525,6 +611,18 @@ fun MapScreen(
                 }
             },
             update = { mapView ->
+                // Show zoom buttons only in world mode (hidden in SPB mode)
+                if (currentIsWorldMapMode) {
+                    mapView.setMultiTouchControls(true)
+                    mapView.zoomController.setVisibility(
+                        org.osmdroid.views.CustomZoomButtonsController.Visibility.ALWAYS
+                    )
+                } else {
+                    mapView.setMultiTouchControls(false)
+                    mapView.zoomController.setVisibility(
+                        org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER
+                    )
+                }
                 // Update user location marker
                 uiState.currentLocation?.let { location ->
                     val geoPoint = GeoPoint(location.latitude, location.longitude)

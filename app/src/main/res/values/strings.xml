@@ -31,6 +31,13 @@
 
     <!-- SettingsDialog -->
     <string name="settings_title">Настройки</string>
+
+    <!-- Map Style -->
+    <string name="map_style">Стиль карты</string>
+    <string name="map_style_default">По умолчанию</string>
+    <string name="map_style_light">Светлый</string>
+    <string name="map_style_dark">Тёмный</string>
+    <string name="map_style_nature">Природа</string>
     <string name="settings_close">Закрыть</string>
     <string name="settings_music_on">Музыка включена</string>
     <string name="settings_music_off">Музыка выключена</string>

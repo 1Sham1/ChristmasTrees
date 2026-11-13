@@ -1,70 +1,66 @@
 ﻿package com.example.christmastrees.ui.navigation
 
+import android.app.Activity
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Text
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Button
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import android.app.Activity
-import android.content.Intent
-import android.content.Context
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.setValue
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.example.christmastrees.util.AudioManager
-import com.example.christmastrees.util.LocalAudioManager
-import com.example.christmastrees.util.ProfileManager
-import com.example.christmastrees.util.SettingsManager
-import com.example.christmastrees.viewmodel.MarkersViewModel
+import com.example.christmastrees.MainActivity
 import com.example.christmastrees.ui.components.GarlandOverlay
 import com.example.christmastrees.ui.components.ProfileManagementScreen
 import com.example.christmastrees.ui.components.SettingsDialog
 import com.example.christmastrees.ui.screens.ListScreen
 import com.example.christmastrees.ui.screens.MapScreen
-import com.example.christmastrees.MainActivity
+import com.example.christmastrees.util.LocalAudioManager
+import com.example.christmastrees.util.ProfileManager
+import com.example.christmastrees.util.SettingsManager
+import com.example.christmastrees.viewmodel.MarkersViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -92,9 +88,13 @@ fun AppNavigation(
     var showMarkerPicker by remember { mutableStateOf(false) }
     var showProfileManagement by remember { mutableStateOf(false) }
 
+    // World map mode state
+    var isWorldMapMode by remember { mutableStateOf(false) }
+
     // Profile management state
     var profileNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var activeProfileName by remember { mutableStateOf("") }
+    var currentMapStyle by remember { mutableStateOf(SettingsManager.MAP_STYLE_DEFAULT) }
     var showProfileSwitchDialog by remember { mutableStateOf(false) }
     var profileToSwitchTo by remember { mutableStateOf("") }
 
@@ -110,6 +110,14 @@ fun AppNavigation(
     LaunchedEffect(Unit) {
         profileNames = ProfileManager.getProfileNames(appCtx)
         activeProfileName = ProfileManager.getActiveProfile(appCtx)
+        isWorldMapMode = SettingsManager.isWorldMapEnabled(appCtx, activeProfileName)
+        currentMapStyle = SettingsManager.getMapStyle(appCtx, activeProfileName)
+    }
+
+    // Reload world map mode and map style when active profile changes
+    LaunchedEffect(activeProfileName) {
+        isWorldMapMode = SettingsManager.isWorldMapEnabled(appCtx, activeProfileName)
+        currentMapStyle = SettingsManager.getMapStyle(appCtx, activeProfileName)
     }
 
     // Reload profiles when profile management screen is shown
@@ -218,7 +226,8 @@ fun AppNavigation(
                     MapScreen(
                         viewModel = viewModel,
                         showPicker = showMarkerPicker,
-                        onPickerStateChanged = { showMarkerPicker = it }
+                        onPickerStateChanged = { showMarkerPicker = it },
+                        isWorldMapMode = isWorldMapMode
                     )
                 }
                 composable(Screen.List.route) {
@@ -388,6 +397,16 @@ fun AppNavigation(
                 isOpen = showSettingsDialog && !showProfileManagement,
                 isAudioPlaying = isAudioPlaying,
                 isSnowEnabled = isSnowEnabled,
+                isWorldMapMode = isWorldMapMode,
+                mapStyle = currentMapStyle,
+                onMapStyleChange = { newStyle ->
+                    currentMapStyle = newStyle
+                    SettingsManager.saveMapStyle(appCtx, newStyle, activeProfileName)
+                },
+                onWorldMapToggle = {
+                    isWorldMapMode = !isWorldMapMode
+                    SettingsManager.saveWorldMapEnabled(appCtx, isWorldMapMode, activeProfileName)
+                },
                 onAudioToggle = {
                     safeAudioManager.toggle()
                     isAudioPlaying = safeAudioManager.isPlaying

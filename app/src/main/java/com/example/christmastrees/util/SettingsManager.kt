@@ -13,6 +13,13 @@ object SettingsManager {
     private const val KEY_MAP_LAT = "lat"
     private const val KEY_MAP_LON = "lon"
     private const val KEY_MAP_ZOOM = "zoom"
+    private const val KEY_WORLD_MAP_MODE = "world_map_mode"
+    private const val KEY_MAP_STYLE = "map_style"
+
+    const val MAP_STYLE_DEFAULT = "default"
+    const val MAP_STYLE_LIGHT = "light"
+    const val MAP_STYLE_DARK = "dark"
+    const val MAP_STYLE_NATURE = "nature"
 
     fun init(context: Context) {
         val prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
@@ -67,4 +74,24 @@ object SettingsManager {
         val lon: Float,
         val zoom: Float
     )
+
+    fun isWorldMapEnabled(context: Context, profileName: String): Boolean {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        return prefs.getBoolean(KEY_WORLD_MAP_MODE, false)
+    }
+
+    fun saveWorldMapEnabled(context: Context, enabled: Boolean, profileName: String) {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        prefs.edit().putBoolean(KEY_WORLD_MAP_MODE, enabled).apply()
+    }
+
+    fun getMapStyle(context: Context, profileName: String): String {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        return prefs.getString(KEY_MAP_STYLE, MAP_STYLE_DEFAULT) ?: MAP_STYLE_DEFAULT
+    }
+
+    fun saveMapStyle(context: Context, style: String, profileName: String) {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        prefs.edit().putString(KEY_MAP_STYLE, style).apply()
+    }
 }
