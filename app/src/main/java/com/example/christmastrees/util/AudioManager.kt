@@ -85,6 +85,32 @@ class AudioManager private constructor(private val context: android.content.Cont
         }
     }
 
+    fun pause() {
+        val mp = mediaPlayer
+        if (mp != null && _isPlaying) {
+            try {
+                mp.pause()
+                _isPlaying = false
+                android.util.Log.d("AudioManager", "Paused (lifecycle)")
+            } catch (e: Exception) {
+                android.util.Log.e("AudioManager", "Failed to pause", e)
+            }
+        }
+    }
+
+    fun resume() {
+        val mp = mediaPlayer
+        if (mp != null && !_isPlaying) {
+            try {
+                mp.start()
+                _isPlaying = true
+                android.util.Log.d("AudioManager", "Resumed (lifecycle)")
+            } catch (e: Exception) {
+                android.util.Log.e("AudioManager", "Failed to resume", e)
+            }
+        }
+    }
+
     fun toggle() {
         android.util.Log.d("AudioManager", "toggle called, current state: $_isPlaying")
         if (_isPlaying) {

@@ -31,6 +31,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        AudioManager.get()?.pause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AudioManager.get()?.resume()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         AudioManager.clear()
