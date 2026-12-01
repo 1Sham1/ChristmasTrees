@@ -1,5 +1,6 @@
 ﻿package com.example.christmastrees.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.MusicOff
@@ -63,8 +66,8 @@ fun SettingsDialog(
     onClose: () -> Unit,
     isWorldMapMode: Boolean = false,
     onWorldMapToggle: () -> Unit = {},
-    mapStyle: String = "default",
-    onMapStyleChange: (String) -> Unit = {}
+    layerFilters: Map<String, Boolean> = emptyMap(),
+    onLayerFilterChange: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     if (isOpen) {
@@ -188,76 +191,76 @@ fun SettingsDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Выбор стиля карты
+                    // Фильтры маркеров — expandable submenu
+                    var filtersExpanded by remember { mutableStateOf(false) }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .clickable { filtersExpanded = !filtersExpanded }
+                            .padding(vertical = 4.dp)
+                            .padding(horizontal = 4.dp)
+                            .background(
+                                MaterialTheme.colorScheme.surfaceVariant,
+                                RoundedCornerShape(8.dp)
+                            ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "🗺️",
+                            text = "🔍",
                             fontSize = 20.sp,
-                            modifier = Modifier.padding(end = 12.dp)
+                            modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(
-                            text = context.getString(R.string.map_style),
+                            text = context.getString(R.string.map_layers_title),
                             modifier = Modifier.weight(1f),
                             fontSize = 14.sp
                         )
+                        Icon(
+                            imageVector = if (filtersExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                            contentDescription = if (filtersExpanded) "Свернуть" else "Развернуть",
+                            tint = ChristmasGold,
+                            modifier = Modifier.padding(end = 4.dp)
+                        )
                     }
 
-                    var mapStyleExpanded by remember { mutableStateOf(false) }
-                    val mapStyleLabels = arrayOf(
-                        context.getString(R.string.map_style_default),
-                        context.getString(R.string.map_style_light),
-                        context.getString(R.string.map_style_dark),
-                        context.getString(R.string.map_style_nature)
-                    )
-                    val mapStyleValues = arrayOf(
-                        SettingsManager.MAP_STYLE_DEFAULT,
-                        SettingsManager.MAP_STYLE_LIGHT,
-                        SettingsManager.MAP_STYLE_DARK,
-                        SettingsManager.MAP_STYLE_NATURE
-                    )
-                    val currentStyleIndex = mapStyleValues.indexOf(mapStyle).takeIf { it >= 0 } ?: 0
-                    val currentStyleLabel = mapStyleLabels[currentStyleIndex]
+                    if (filtersExpanded) {
+                        Spacer(modifier = Modifier.height(4.dp))
 
-                    ExposedDropdownMenuBox(
-                        expanded = mapStyleExpanded,
-                        onExpandedChange = { mapStyleExpanded = it },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OutlinedTextField(
-                            value = currentStyleLabel,
-                            onValueChange = {},
-                            readOnly = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .menuAnchor(),
-                            textStyle = MaterialTheme.typography.bodyMedium,
-                            trailingIcon = {
-                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = mapStyleExpanded)
-                            },
-                            colors = ExposedDropdownMenuDefaults.textFieldColors()
+                        data class LayerItem(val key: String, val label: String, val emoji: String)
+                        val layerItems = listOf(
+                            LayerItem("trees", context.getString(R.string.map_layer_trees), "🎄"),
+                            LayerItem("snowmen", context.getString(R.string.map_layer_snowmen), "☃️"),
+                            LayerItem("decorations", context.getString(R.string.map_layer_decorations), "🎁"),
+                            LayerItem("characters", context.getString(R.string.map_layer_characters), "🧌"),
+                            LayerItem("custom", context.getString(R.string.map_layer_custom), "📌")
                         )
-                        ExposedDropdownMenu(
-                            expanded = mapStyleExpanded,
-                            onDismissRequest = { mapStyleExpanded = false }
-                        ) {
-                            mapStyleLabels.forEachIndexed { index, label ->
-                                DropdownMenuItem(
-                                    onClick = {
-                                        onMapStyleChange(mapStyleValues[index])
-                                        mapStyleExpanded = false
-                                    },
-                                    text = { Text(label, style = MaterialTheme.typography.bodyMedium) }
+
+                        layerItems.forEach { item ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = item.emoji,
+                                    fontSize = 16.sp,
+                                    modifier = Modifier.padding(end = 8.dp)
+                                )
+                                Text(
+                                    text = item.label,
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 13.sp
+                                )
+                                Switch(
+                                    checked = layerFilters.getOrElse(item.key) { true },
+                                    onCheckedChange = { checked -> onLayerFilterChange(item.key, checked) }
                                 )
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
 
                     // Переключение карты мира / СПб
                     Row(

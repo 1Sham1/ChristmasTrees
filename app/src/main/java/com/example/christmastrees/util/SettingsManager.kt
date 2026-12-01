@@ -16,6 +16,13 @@ object SettingsManager {
     private const val KEY_WORLD_MAP_MODE = "world_map_mode"
     private const val KEY_MAP_STYLE = "map_style"
 
+    // Layer filter keys
+    private const val KEY_LAYER_TREES = "layer_trees"
+    private const val KEY_LAYER_SNOWMEN = "layer_snowmen"
+    private const val KEY_LAYER_DECORATIONS = "layer_decorations"
+    private const val KEY_LAYER_CHARACTERS = "layer_characters"
+    private const val KEY_LAYER_CUSTOM = "layer_custom"
+
     const val MAP_STYLE_DEFAULT = "default"
     const val MAP_STYLE_LIGHT = "light"
     const val MAP_STYLE_DARK = "dark"
@@ -93,5 +100,42 @@ object SettingsManager {
     fun saveMapStyle(context: Context, style: String, profileName: String) {
         val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
         prefs.edit().putString(KEY_MAP_STYLE, style).apply()
+    }
+
+    // Layer filter helpers
+    fun isLayerEnabled(context: Context, category: String, profileName: String): Boolean {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        val defaultValue = true
+        return when (category) {
+            "trees" -> prefs.getBoolean(KEY_LAYER_TREES, defaultValue)
+            "snowmen" -> prefs.getBoolean(KEY_LAYER_SNOWMEN, defaultValue)
+            "decorations" -> prefs.getBoolean(KEY_LAYER_DECORATIONS, defaultValue)
+            "characters" -> prefs.getBoolean(KEY_LAYER_CHARACTERS, defaultValue)
+            "custom" -> prefs.getBoolean(KEY_LAYER_CUSTOM, defaultValue)
+            else -> defaultValue
+        }
+    }
+
+    fun saveLayerEnabled(context: Context, category: String, enabled: Boolean, profileName: String) {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        val edit = prefs.edit()
+        when (category) {
+            "trees" -> edit.putBoolean(KEY_LAYER_TREES, enabled)
+            "snowmen" -> edit.putBoolean(KEY_LAYER_SNOWMEN, enabled)
+            "decorations" -> edit.putBoolean(KEY_LAYER_DECORATIONS, enabled)
+            "characters" -> edit.putBoolean(KEY_LAYER_CHARACTERS, enabled)
+            "custom" -> edit.putBoolean(KEY_LAYER_CUSTOM, enabled)
+        }
+        edit.apply()
+    }
+
+    fun loadAllLayerFilters(context: Context, profileName: String): Map<String, Boolean> {
+        return mapOf(
+            "trees" to isLayerEnabled(context, "trees", profileName),
+            "snowmen" to isLayerEnabled(context, "snowmen", profileName),
+            "decorations" to isLayerEnabled(context, "decorations", profileName),
+            "characters" to isLayerEnabled(context, "characters", profileName),
+            "custom" to isLayerEnabled(context, "custom", profileName)
+        )
     }
 }

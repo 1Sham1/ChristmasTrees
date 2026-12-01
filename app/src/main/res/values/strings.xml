@@ -66,4 +66,12 @@
     <string name="import_profile_hint">Выберите профиль, в который будут импортированы данные. Данные текущего профиля будут заменены.</string>
     <string name="export_file_label">Файл профиля</string>
     <string name="import_file_label">Выберите JSON файл</string>
+
+    <!-- Map Layers -->
+    <string name="map_layers_title">Фильтры маркеров</string>
+    <string name="map_layer_trees">Ёлки</string>
+    <string name="map_layer_snowmen">Снеговики</string>
+    <string name="map_layer_decorations">Украшения</string>
+    <string name="map_layer_characters">Персонажи</string>
+    <string name="map_layer_custom">Кастомные</string>
 </resources>

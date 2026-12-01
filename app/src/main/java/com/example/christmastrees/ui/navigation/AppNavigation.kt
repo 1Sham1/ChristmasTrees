@@ -94,9 +94,9 @@ fun AppNavigation(
     // Profile management state
     var profileNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var activeProfileName by remember { mutableStateOf("") }
-    var currentMapStyle by remember { mutableStateOf(SettingsManager.MAP_STYLE_DEFAULT) }
     var showProfileSwitchDialog by remember { mutableStateOf(false) }
     var profileToSwitchTo by remember { mutableStateOf("") }
+    var currentLayerFilters by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
 
     // Export/Import state
     var profileToExport by remember { mutableStateOf("") }
@@ -111,13 +111,13 @@ fun AppNavigation(
         profileNames = ProfileManager.getProfileNames(appCtx)
         activeProfileName = ProfileManager.getActiveProfile(appCtx)
         isWorldMapMode = SettingsManager.isWorldMapEnabled(appCtx, activeProfileName)
-        currentMapStyle = SettingsManager.getMapStyle(appCtx, activeProfileName)
+        currentLayerFilters = SettingsManager.loadAllLayerFilters(appCtx, activeProfileName)
     }
 
-    // Reload world map mode and map style when active profile changes
+    // Reload world map mode, map style, and layer filters when active profile changes
     LaunchedEffect(activeProfileName) {
         isWorldMapMode = SettingsManager.isWorldMapEnabled(appCtx, activeProfileName)
-        currentMapStyle = SettingsManager.getMapStyle(appCtx, activeProfileName)
+        currentLayerFilters = SettingsManager.loadAllLayerFilters(appCtx, activeProfileName)
     }
 
     // Reload profiles when profile management screen is shown
@@ -227,7 +227,8 @@ fun AppNavigation(
                         viewModel = viewModel,
                         showPicker = showMarkerPicker,
                         onPickerStateChanged = { showMarkerPicker = it },
-                        isWorldMapMode = isWorldMapMode
+                        isWorldMapMode = isWorldMapMode,
+                        layerFilters = currentLayerFilters
                     )
                 }
                 composable(Screen.List.route) {
@@ -398,10 +399,10 @@ fun AppNavigation(
                 isAudioPlaying = isAudioPlaying,
                 isSnowEnabled = isSnowEnabled,
                 isWorldMapMode = isWorldMapMode,
-                mapStyle = currentMapStyle,
-                onMapStyleChange = { newStyle ->
-                    currentMapStyle = newStyle
-                    SettingsManager.saveMapStyle(appCtx, newStyle, activeProfileName)
+                layerFilters = currentLayerFilters,
+                onLayerFilterChange = { key, enabled ->
+                    currentLayerFilters = currentLayerFilters + (key to enabled)
+                    SettingsManager.saveLayerEnabled(appCtx, key, enabled, activeProfileName)
                 },
                 onWorldMapToggle = {
                     isWorldMapMode = !isWorldMapMode

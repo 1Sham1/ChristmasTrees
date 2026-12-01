@@ -38,14 +38,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.example.christmastrees.data.Category
 import com.example.christmastrees.data.MarkerSize
-import com.example.christmastrees.util.SettingsManager
-import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import com.example.christmastrees.data.MarkerType
 import com.example.christmastrees.data.MarkerTypeOrCustom
 import com.example.christmastrees.ui.components.GarlandOverlay
@@ -61,76 +63,14 @@ import org.osmdroid.views.MapView
 import android.graphics.Color as AndroidColor
 import org.osmdroid.views.overlay.Marker as OsmdroidMarker
 
-private fun createCartoDBTileSource(
-    name: String,
-    subdomains: Array<String>,
-    pathPrefix: String
-): OnlineTileSourceBase {
-    val urlTemplate = "https://{s}$pathPrefix"
-    return object : OnlineTileSourceBase(
-        name,
-        1,
-        19,
-        256,
-        urlTemplate,
-        subdomains
-    ) {
-        override fun getTileURLString(pMapTileIndex: org.osmdroid.tileprovider.MapTileIndex): String {
-            val subdomain = if (subdomains.isNotEmpty()) {
-                subdomains[(pMapTileIndex.x + pMapTileIndex.y) % subdomains.size]
-            } else {
-                subdomains.firstOrNull() ?: ""
-            }
-            return urlTemplate
-                .replace("{s}", subdomain)
-                .replace("{x}", pMapTileIndex.x.toString())
-                .replace("{y}", pMapTileIndex.y.toString())
-                .replace("{z}", pMapTileIndex.zoomLevel.toString())
-        }
-    }
-}
-
-private object MapTileSources {
-
-    private val LIGHT_SOURCE = createCartoDBTileSource(
-        "CartoDB_Positron",
-        arrayOf("a.basemaps.cartocdn.com", "b.basemaps.cartocdn.com", "c.basemaps.cartocdn.com", "d.basemaps.cartocdn.com"),
-        "/light_all/{z}/{x}/{y}.png"
-    )
-
-    private val DARK_SOURCE = createCartoDBTileSource(
-        "CartoDB_Dark",
-        arrayOf("a.basemaps.cartocdn.com", "b.basemaps.cartocdn.com", "c.basemaps.cartocdn.com", "d.basemaps.cartocdn.com"),
-        "/dark_all/{z}/{x}/{y}.png"
-    )
-
-    private val NATURE_SOURCE = createCartoDBTileSource(
-        "CartoDB_Voyager",
-        arrayOf("a.basemaps.cartocdn.com", "b.basemaps.cartocdn.com", "c.basemaps.cartocdn.com", "d.basemaps.cartocdn.com"),
-        "/voyager_all/{z}/{x}/{y}.png"
-    )
-
-    fun createTileProvider(context: android.content.Context, style: String): org.osmdroid.tileprovider.MapTileProviderBasic {
-        val tileSource = when (style) {
-            SettingsManager.MAP_STYLE_LIGHT -> LIGHT_SOURCE
-            SettingsManager.MAP_STYLE_DARK -> DARK_SOURCE
-            SettingsManager.MAP_STYLE_NATURE -> NATURE_SOURCE
-            else -> TileSourceFactory.MAPNIK
-        }
-        return org.osmdroid.tileprovider.MapTileProviderBasic(
-            context,
-            tileSource
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapScreen(
     viewModel: MarkersViewModel = MarkersViewModel.LocalMarkersViewModel.current ?: throw IllegalStateException("MarkersViewModel not provided"),
     showPicker: Boolean,
     onPickerStateChanged: (Boolean) -> Unit,
-    isWorldMapMode: Boolean = false
+    isWorldMapMode: Boolean = false,
+    layerFilters: Map<String, Boolean> = emptyMap()
 ) {
     // SPB bounds constants — tight crop of the city
     val SPB_NORTH = 60.00
@@ -183,22 +123,6 @@ fun MapScreen(
     
     var activeProfile by remember { mutableStateOf(ProfileManager.getActiveProfile(context.applicationContext)) }
     var prefs by remember { mutableStateOf(context.getSharedPreferences("map_settings_$activeProfile", android.content.Context.MODE_PRIVATE)) }
-    var currentMapStyle by remember { mutableStateOf(SettingsManager.getMapStyle(context, activeProfile)) }
-
-    // Reload map style when profile changes
-    LaunchedEffect(activeProfile) {
-        prefs = context.getSharedPreferences("map_settings_$activeProfile", android.content.Context.MODE_PRIVATE)
-        currentMapStyle = SettingsManager.getMapStyle(context, activeProfile)
-    }
-
-    // Reapply tile provider when map style changes
-    LaunchedEffect(currentMapStyle) {
-        val mv = mapViewRef.value ?: return@LaunchedEffect
-        Handler(Looper.getMainLooper()).post {
-            mv.tileProvider = MapTileSources.createTileProvider(context, currentMapStyle)
-            mv.invalidate()
-        }
-    }
 
     var showSizeDropdown by remember { mutableStateOf(false) }
     var labeledMarkerIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -238,7 +162,7 @@ fun MapScreen(
     }
 
     // Reactive marker updates on map
-    LaunchedEffect(markers, labeledMarkerIds) {
+    LaunchedEffect(markers, labeledMarkerIds, layerFilters) {
         val mapView = mapViewRef.value ?: return@LaunchedEffect
         Handler(Looper.getMainLooper()).post {
             try {
@@ -260,9 +184,27 @@ fun MapScreen(
                 }
                 mapView.overlays.removeAll(labelOverlaysToRemove)
 
-                // Re-add all markers from ViewModel state
+                // Re-add all markers from ViewModel state (filtered by layer visibility)
                 val newLabelOverlays = mutableListOf<LabelOverlay>()
                 for (marker in markers) {
+                    // Determine category and check if layer is enabled
+                    val isCustom = marker.type.startsWith(com.example.christmastrees.data.CUSTOM_MARKER_PREFIX)
+                    val categoryKey = when {
+                        isCustom -> "custom"
+                        else -> {
+                            val mType = MarkerType.fromString(marker.type)
+                            when (mType.category) {
+                                Category.TREES -> "trees"
+                                Category.SNOWMEN -> "snowmen"
+                                Category.DECORATIONS -> "decorations"
+                                Category.CHARACTERS -> "characters"
+                                else -> "trees"
+                            }
+                        }
+                    }
+                    val layerEnabled = layerFilters.getOrElse(categoryKey) { true }
+                    if (!layerEnabled) continue
+
                     val latLng = GeoPoint(marker.latitude, marker.longitude)
                     val markerSize = marker.markerSize()
 
@@ -379,6 +321,24 @@ fun MapScreen(
             Handler(Looper.getMainLooper()).post {
                 try {
                     val mapView = mapViewRef.value ?: return@post
+
+                    // Check if this marker's category is enabled
+                    val isCustom = newMarker.type.startsWith(com.example.christmastrees.data.CUSTOM_MARKER_PREFIX)
+                    val categoryKey = when {
+                        isCustom -> "custom"
+                        else -> {
+                            val mType = MarkerType.fromString(newMarker.type)
+                            when (mType.category) {
+                                Category.TREES -> "trees"
+                                Category.SNOWMEN -> "snowmen"
+                                Category.DECORATIONS -> "decorations"
+                                Category.CHARACTERS -> "characters"
+                                else -> "trees"
+                            }
+                        }
+                    }
+                    if (!layerFilters.getOrElse(categoryKey) { true }) return@post
+
                     val latLng = GeoPoint(newMarker.latitude, newMarker.longitude)
                     val typeOrCustom = newMarker.markerTypeOrCustom(customTypes)
                     val bitmap = when (typeOrCustom) {
@@ -429,8 +389,11 @@ fun MapScreen(
                 try {
                     val mapView = MapView(ctx)
                     
-                    // Apply tile source based on selected map style
-                    mapView.tileProvider = MapTileSources.createTileProvider(ctx, currentMapStyle)
+                    // Set default tile source (MAPNIK)
+                    mapView.tileProvider = org.osmdroid.tileprovider.MapTileProviderBasic(
+                        ctx,
+                        org.osmdroid.tileprovider.tilesource.TileSourceFactory.MAPNIK
+                    )
                     
                     // Set initial SPB bounds and position
                     mapView.setScrollableAreaLimitLatitude(SPB_NORTH, SPB_SOUTH, 10)
