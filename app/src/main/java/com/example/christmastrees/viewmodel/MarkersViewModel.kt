@@ -126,9 +126,9 @@ private fun computeCounts(m: List<Marker>, customTypes: List<CustomMarkerType> =
                         tTotal += marker.quantity
                     }
                     MarkerSize.BOSS -> {
-                        tBoss += marker.quantity
-                        tTotal += marker.quantity
-                    }
+                    tBoss += 1
+                    tTotal += marker.quantity
+                }
                 }
             }
             MarkerType.SNOWMAN -> {
@@ -142,9 +142,9 @@ private fun computeCounts(m: List<Marker>, customTypes: List<CustomMarkerType> =
                         sTotal += marker.quantity
                     }
                     MarkerSize.BOSS -> {
-                        sBoss += marker.quantity
-                        sTotal += marker.quantity
-                    }
+                    sBoss += 1
+                    sTotal += marker.quantity
+                }
                 }
             }
             MarkerType.CITY_DECORATION -> {
@@ -158,9 +158,9 @@ private fun computeCounts(m: List<Marker>, customTypes: List<CustomMarkerType> =
                         dTotal += marker.quantity
                     }
                     MarkerSize.BOSS -> {
-                        dBoss += marker.quantity
-                        dTotal += marker.quantity
-                    }
+                    dBoss += 1
+                    dTotal += marker.quantity
+                }
                 }
             }
             MarkerType.GRINCH -> {
@@ -174,9 +174,9 @@ private fun computeCounts(m: List<Marker>, customTypes: List<CustomMarkerType> =
                         gTotal += marker.quantity
                     }
                     MarkerSize.BOSS -> {
-                        gBoss += marker.quantity
-                        gTotal += marker.quantity
-                    }
+                    gBoss += 1
+                    gTotal += marker.quantity
+                }
                 }
             }
             else -> {
