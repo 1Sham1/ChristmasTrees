@@ -31,15 +31,6 @@ class AudioManager private constructor(private val context: android.content.Cont
                 }
                 mediaPlayer = mp
                 android.util.Log.d("AudioManager", "MediaPlayer created successfully, resource=$resourceId")
-
-                // Restore music state from settings
-                val activeProfile = ProfileManager.getActiveProfile(context)
-                if (SettingsManager.isMusicEnabled(context, activeProfile)) {
-                    _isPlaying = true
-                    mp.seekTo(0)
-                    mp.start()
-                    android.util.Log.d("AudioManager", "Restored music state: playing on init")
-                }
             } else {
                 android.util.Log.e("AudioManager", "Failed to create MediaPlayer from resource $resourceId")
             }

@@ -1,6 +1,8 @@
 ﻿package com.example.christmastrees
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,9 +18,20 @@ import com.example.christmastrees.ui.theme.ChristmasTreesTheme
 import com.example.christmastrees.util.AudioManager
 import com.example.christmastrees.util.LocalAudioManager
 import com.example.christmastrees.util.ProfileManager
+import com.example.christmastrees.util.SettingsManager
 import com.example.christmastrees.viewmodel.MarkersViewModel
 
 class MainActivity : ComponentActivity() {
+    private val musicStartHandler = Handler(Looper.getMainLooper())
+    private val musicStartRunnable = Runnable {
+        val audioManager = AudioManager.get()
+        val appCtx = applicationContext
+        val profile = ProfileManager.getActiveProfile(appCtx)
+        if (audioManager != null && SettingsManager.isMusicEnabled(appCtx, profile)) {
+            audioManager.resume()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -33,16 +46,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        musicStartHandler.removeCallbacks(musicStartRunnable)
         AudioManager.get()?.pause()
     }
 
     override fun onResume() {
         super.onResume()
-        AudioManager.get()?.resume()
+        // Delay music start to avoid starting on swipe preview
+        musicStartHandler.postDelayed(musicStartRunnable, 500)
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        musicStartHandler.removeCallbacks(musicStartRunnable)
         AudioManager.clear()
     }
 }
