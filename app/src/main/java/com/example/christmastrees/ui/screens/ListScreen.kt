@@ -67,7 +67,10 @@ fun ListScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         GarlandOverlay(modifier = Modifier.fillMaxWidth().height(50.dp))
-        SnowfallOverlay(modifier = Modifier.fillMaxSize())
+        val isSnowEnabled by viewModel.uiState::isSnowEnabled
+        if (isSnowEnabled) {
+            SnowfallOverlay(modifier = Modifier.fillMaxSize())
+        }
         
         Column(modifier = Modifier
             .fillMaxSize()
