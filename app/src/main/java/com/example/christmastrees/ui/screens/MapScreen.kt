@@ -20,7 +20,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -32,15 +43,35 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,7 +88,6 @@ import com.example.christmastrees.ui.components.SnowfallOverlay
 import com.example.christmastrees.ui.navigation.LocalShowSettingsDialog
 import com.example.christmastrees.util.ProfileManager
 import com.example.christmastrees.viewmodel.MarkersViewModel
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import android.graphics.Color as AndroidColor
@@ -72,7 +102,7 @@ fun MapScreen(
     isWorldMapMode: Boolean = false,
     layerFilters: Map<String, Boolean> = emptyMap()
 ) {
-    // SPB bounds constants — tight crop of the city
+    // Константы границ СПб — плотная обрезка города
     val SPB_NORTH = 60.00
     val SPB_SOUTH = 59.80
     val SPB_WEST = 29.95
@@ -106,13 +136,13 @@ fun MapScreen(
         val mv = mapViewRef.value ?: return@LaunchedEffect
         Handler(Looper.getMainLooper()).post {
             if (isWorldMapMode) {
-                // World mode: global bounds with reasonable limits
+                // Мировой режим: глобальные границы с разумными пределами
                 mv.setScrollableAreaLimitLatitude(85.0, -85.0, 2)
                 mv.setScrollableAreaLimitLongitude(-180.0, 180.0, 2)
                 mv.controller.setCenter(GeoPoint(59.9343, 30.3351))
                 mv.controller.setZoom(13.0)
             } else {
-                // SPB mode: tight bounds
+                // Режим СПб: плотные границы
                 mv.setScrollableAreaLimitLatitude(SPB_NORTH, SPB_SOUTH, 10)
                 mv.setScrollableAreaLimitLongitude(SPB_WEST, SPB_EAST, 10)
                 mv.controller.setCenter(GeoPoint(59.9343, 30.3351))
@@ -128,7 +158,7 @@ fun MapScreen(
     var labeledMarkerIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var labelOverlays by remember { mutableStateOf<List<LabelOverlay>>(emptyList()) }
     
-    // Load saved labeled marker ids
+    // Загрузка сохранённых id маркированных маркеров
     LaunchedEffect(Unit) {
         val activeProfile = ProfileManager.getActiveProfile(context.applicationContext)
         val profilePrefs = context.getSharedPreferences("map_settings_$activeProfile", android.content.Context.MODE_PRIVATE)
@@ -138,14 +168,14 @@ fun MapScreen(
         }
     }
     
-    // Save labeled marker ids when changed
+    // Сохранение id маркированных маркеров при изменении
     LaunchedEffect(labeledMarkerIds) {
         val activeProfile = ProfileManager.getActiveProfile(context.applicationContext)
         val profilePrefs = context.getSharedPreferences("map_settings_$activeProfile", android.content.Context.MODE_PRIVATE)
         profilePrefs.edit().putString("labeled_marker_ids", labeledMarkerIds.joinToString(",")).apply()
     }
     
-    // Observe settings dialog state and close context menu when opened
+    // Отслеживание состояния диалога настроек и закрытие контекстного меню при открытии
     val showSettings = LocalShowSettingsDialog.current
     
     LaunchedEffect(showSettings) {
@@ -155,18 +185,18 @@ fun MapScreen(
         }
     }
     
-    // Clean up labeledMarkerIds when markers are deleted
+    // Очистка labeledMarkerIds при удалении маркеров
     LaunchedEffect(markers) {
         val markerIds = markers.map { it.id }.toSet()
         labeledMarkerIds = labeledMarkerIds.filter { it in markerIds }.toSet()
     }
 
-    // Reactive marker updates on map
+    // Реактивное обновление маркеров на карте
     LaunchedEffect(markers, labeledMarkerIds, layerFilters) {
         val mapView = mapViewRef.value ?: return@LaunchedEffect
         Handler(Looper.getMainLooper()).post {
             try {
-                // Remove all custom markers (keep user location marker)
+                // Удаляем все пользовательские маркеры (сохраняем маркер местоположения пользователя)
                 val markersToRemove = mutableListOf<OsmdroidMarker>()
                 for (overlay in mapView.overlays) {
                     if (overlay is OsmdroidMarker && overlay.title != null && overlay.title != "Вы здесь") {
@@ -175,7 +205,7 @@ fun MapScreen(
                 }
                 mapView.overlays.removeAll(markersToRemove)
 
-                // Remove old label overlays
+                // Удаляем старые label overlay
                 val labelOverlaysToRemove = mutableListOf<LabelOverlay>()
                 for (overlay in mapView.overlays) {
                     if (overlay is LabelOverlay) {
@@ -184,10 +214,10 @@ fun MapScreen(
                 }
                 mapView.overlays.removeAll(labelOverlaysToRemove)
 
-                // Re-add all markers from ViewModel state (filtered by layer visibility)
+                // Повторно добавляем все маркеры из состояния ViewModel (отфильтрованные по видимости слоёв)
                 val newLabelOverlays = mutableListOf<LabelOverlay>()
                 for (marker in markers) {
-                    // Determine category and check if layer is enabled
+                    // Определяем категорию и проверяем, включён ли слой
                     val isCustom = marker.type.startsWith(com.example.christmastrees.data.CUSTOM_MARKER_PREFIX)
                     val categoryKey = when {
                         isCustom -> "custom"
@@ -258,7 +288,7 @@ fun MapScreen(
         }
     }
     
-    // Global counters from uiState - reactive
+    // Глобальные счётчики из uiState — реактивные
     val treesCount by derivedStateOf { uiState.treesCount }
     val snowmenCount by derivedStateOf { uiState.snowmenCount }
     val decorationsCount by derivedStateOf { uiState.decorationsCount }
@@ -266,21 +296,21 @@ fun MapScreen(
     
     val pendingMarkerType = remember { mutableStateOf<MarkerTypeOrCustom?>(null) }
     
-    // Drag mode state - activated from context menu
+    // Состояние режима перетаскивания — активируется из контекстного меню
     var isDraggingMarker by remember { mutableStateOf(false) }
     var draggingMarkerId by remember { mutableStateOf<Long?>(null) }
     var dragStartPos by remember { mutableStateOf<GeoPoint?>(null) }
     
-    // Owner search hint
+    // Подсказка поиска владельца
     var showOwnerSearchHint by remember { mutableStateOf(false) }
     
-    // Sync picker state from parent
+    // Синхронизация состояния picker с родительским компонентом
     var localShowPicker by remember { mutableStateOf(false) }
     LaunchedEffect(showPicker) {
         localShowPicker = showPicker
     }
     
-    // Center map on location when requested
+    // Центрирование карты на местоположении при запросе
     LaunchedEffect(uiState.centerOnLocation, uiState.currentLocation) {
         if (uiState.centerOnLocation && uiState.currentLocation != null) {
             var lat = uiState.currentLocation!!.latitude.coerceIn(SPB_SOUTH, SPB_NORTH)
@@ -300,7 +330,7 @@ fun MapScreen(
         viewModel.onPermissionResult(fineGranted || coarseGranted)
     }
 
-    // Request permission once on start
+    // Запрашиваем разрешение один раз при запуске
     LaunchedEffect(Unit) {
         if (!uiState.isLocationPermissionGranted) {
             permissionLauncher.launch(
@@ -310,19 +340,19 @@ fun MapScreen(
                 )
             )
         } else {
-            // Try to load location immediately if permission granted
+            // Пытаемся загрузить местоположение немедленно, если разрешение предоставлено
             viewModel.loadCurrentLocation()
         }
     }
     
-    // Set callback to add new markers directly on map
+    // Устанавливаем callback для добавления новых маркеров прямо на карту
     LaunchedEffect(Unit) {
         viewModel.onMarkerAdded = { newMarker ->
             Handler(Looper.getMainLooper()).post {
                 try {
                     val mapView = mapViewRef.value ?: return@post
 
-                    // Check if this marker's category is enabled
+                    // Проверяем, включена ли категория этого маркера
                     val isCustom = newMarker.type.startsWith(com.example.christmastrees.data.CUSTOM_MARKER_PREFIX)
                     val categoryKey = when {
                         isCustom -> "custom"
@@ -379,8 +409,8 @@ fun MapScreen(
         }
     }
     
-    // Save marker state when context menu is opened (to close it on tap outside)
-    // contextMenuOpenedMarkerId is declared above
+    // Сохраняем состояние маркера при открытии контекстного меню (для закрытия при нажатии вне него)
+    // contextMenuOpenedMarkerId объявлен выше
 
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(

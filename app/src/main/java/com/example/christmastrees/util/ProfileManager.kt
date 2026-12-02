@@ -3,12 +3,12 @@ package com.example.christmastrees.util
 import android.content.Context
 import android.content.Context.MODE_PRIVATE
 import android.net.Uri
+import android.util.Log
+import com.example.christmastrees.data.EXPORT_VERSION
+import com.example.christmastrees.data.ExportProfile
+import com.example.christmastrees.viewmodel.Marker
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import com.example.christmastrees.data.ExportProfile
-import com.example.christmastrees.data.EXPORT_VERSION
-import com.example.christmastrees.viewmodel.Marker
-import android.util.Log
 
 object ProfileManager {
 
@@ -23,17 +23,17 @@ object ProfileManager {
     fun init(context: Context) {
         val prefs = context.getSharedPreferences(PROFILES_PREFS, MODE_PRIVATE)
 
-        // Check if profiles have been initialized
+        // Проверяем, были ли инициализированы профили
         val profilesJson = prefs.getString(KEY_PROFILES, null)
         if (profilesJson == null) {
-            // First run - create Default profile
+            // Первый запуск — создаём профиль Default
             val profiles = listOf(DEFAULT_PROFILE_NAME)
             prefs.edit()
                 .putString(KEY_PROFILES, gson.toJson(profiles))
                 .putString(KEY_ACTIVE_PROFILE, DEFAULT_PROFILE_NAME)
                 .apply()
 
-            // Migrate existing data to Default profile if present
+            // Мигрируем существующие данные в профиль Default, если они есть
             migrateDataToProfile(context, DEFAULT_PROFILE_NAME)
         }
     }
@@ -83,13 +83,13 @@ object ProfileManager {
         profiles.remove(name)
         prefs.edit().putString(KEY_PROFILES, gson.toJson(profiles)).apply()
 
-        // Delete all SharedPreferences files for this profile
+        // Удаляем все SharedPreferences файлы для этого профиля
         context.getSharedPreferences("markers_data_$name", MODE_PRIVATE).edit().clear().apply()
         context.getSharedPreferences("app_settings_$name", MODE_PRIVATE).edit().clear().apply()
         context.getSharedPreferences("map_settings_$name", MODE_PRIVATE).edit().clear().apply()
         context.getSharedPreferences("custom_marker_types_$name", MODE_PRIVATE).edit().clear().apply()
 
-        // If the deleted profile was active, switch to Default
+        // Если удалённый профиль был активным, переключаемся на Default
         val activeProfile = prefs.getString(KEY_ACTIVE_PROFILE, DEFAULT_PROFILE_NAME)
         if (activeProfile == name) {
             prefs.edit().putString(KEY_ACTIVE_PROFILE, DEFAULT_PROFILE_NAME).apply()
@@ -112,27 +112,27 @@ object ProfileManager {
         val wasDefault = (oldName == DEFAULT_PROFILE_NAME)
 
         if (wasDefault) {
-            // For Default profile: rename it, then create a new Default with empty data
+            // Для профиля Default: переименовываем его, затем создаём новый Default с пустыми данными
             profiles[profiles.indexOf(oldName)] = newName
             prefs.edit().putString(KEY_PROFILES, gson.toJson(profiles)).apply()
 
-            // Rename SharedPreferences files
+            // Переименовываем SharedPreferences файлы
             renameSharedPreferences(context, "markers_data_$oldName", "markers_data_$newName")
             renameSharedPreferences(context, "app_settings_$oldName", "app_settings_$newName")
             renameSharedPreferences(context, "map_settings_$oldName", "map_settings_$newName")
 
-            // Update active profile reference
+            // Обновляем ссылку на активный профиль
             val activeProfile = prefs.getString(KEY_ACTIVE_PROFILE, DEFAULT_PROFILE_NAME)
             if (activeProfile == oldName) {
                 prefs.edit().putString(KEY_ACTIVE_PROFILE, newName).apply()
             }
 
-            // Create a new empty Default profile
+            // Создаём новый пустой профиль Default
             val newProfiles: MutableList<String> = mutableListOf(DEFAULT_PROFILE_NAME)
             newProfiles.addAll(profiles)
             prefs.edit().putString(KEY_PROFILES, gson.toJson(newProfiles)).apply()
 
-            // Create empty SharedPreferences for new Default
+            // Создаём пустые SharedPreferences для нового Default
             context.getSharedPreferences("markers_data_$DEFAULT_PROFILE_NAME", MODE_PRIVATE).edit().clear().apply()
             context.getSharedPreferences("app_settings_$DEFAULT_PROFILE_NAME", MODE_PRIVATE).edit().apply {
                 putBoolean("music_enabled", true)
@@ -141,16 +141,16 @@ object ProfileManager {
             context.getSharedPreferences("map_settings_$DEFAULT_PROFILE_NAME", MODE_PRIVATE).edit().clear().apply()
 
         } else {
-            // For non-Default profiles: simple rename
+            // Для профилей, отличных от Default: простое переименование
             profiles[profiles.indexOf(oldName)] = newName
             prefs.edit().putString(KEY_PROFILES, gson.toJson(profiles)).apply()
 
-            // Rename SharedPreferences files by copying data and deleting old files
+            // Переименовываем SharedPreferences файлы, копируя данные и удаляя старые файлы
             renameSharedPreferences(context, "markers_data_$oldName", "markers_data_$newName")
             renameSharedPreferences(context, "app_settings_$oldName", "app_settings_$newName")
             renameSharedPreferences(context, "map_settings_$oldName", "map_settings_$newName")
 
-            // If the renamed profile was active, keep it active
+            // Если переименованный профиль был активным, оставляем его активным
             val activeProfile = prefs.getString(KEY_ACTIVE_PROFILE, DEFAULT_PROFILE_NAME)
             if (activeProfile == oldName) {
                 prefs.edit().putString(KEY_ACTIVE_PROFILE, newName).apply()
@@ -185,28 +185,28 @@ object ProfileManager {
         return try {
             val appCtx = context.applicationContext
 
-            // Load markers
+            // Загружаем маркеры
             val markerPrefs = appCtx.getSharedPreferences("markers_data_$profileName", MODE_PRIVATE)
             val markersJson = markerPrefs.getString("markers_json", "[]") ?: "[]"
             val gson = Gson()
             val markerType = object : TypeToken<List<Marker>>() {}.type
             val markers: List<Marker> = gson.fromJson(markersJson, markerType) ?: emptyList()
 
-            // Load app settings
+            // Загружаем настройки приложения
             val settingsPrefs = appCtx.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
             val musicEnabled = settingsPrefs.getBoolean("music_enabled", true)
             val snowEnabled = settingsPrefs.getBoolean("snow_enabled", true)
 
-            // Load map settings
+            // Загружаем настройки карты
             val mapPrefs = appCtx.getSharedPreferences("map_settings_$profileName", MODE_PRIVATE)
             val mapLat = mapPrefs.getFloat("lat", 0f)
             val mapLon = mapPrefs.getFloat("lon", 0f)
             val mapZoom = mapPrefs.getFloat("zoom", 0f)
 
-            // Load custom marker types
+            // Загружаем пользовательские типы маркеров
             val customTypes = com.example.christmastrees.util.CustomMarkerManager.loadCustomTypes(appCtx, profileName)
 
-            // Create export object
+            // Создаём объект экспорта
             val exportProfile = ExportProfile(
                 version = EXPORT_VERSION,
                 exportedProfile = profileName,
@@ -219,10 +219,10 @@ object ProfileManager {
                 mapZoom = mapZoom
             )
 
-            // Serialize to JSON
+            // Сериализуем в JSON
             val exportJson = gson.toJson(exportProfile)
 
-            // Write to file
+            // Записываем в файл
             appCtx.contentResolver.openOutputStream(uri, "rwt")?.use { outputStream ->
                 outputStream.write(exportJson.toByteArray(Charsets.UTF_8))
             }
@@ -239,7 +239,7 @@ object ProfileManager {
         return try {
             val appCtx = context.applicationContext
 
-            // Read and parse JSON
+            // Читаем и парсим JSON
             val json = appCtx.contentResolver.openInputStream(uri)?.use { inputStream ->
                 inputStream.bufferedReader(Charsets.UTF_8).readText()
             } ?: return Result.failure(Exception("Не удалось прочитать файл"))
@@ -247,23 +247,23 @@ object ProfileManager {
             val gson = Gson()
             val exportProfile = gson.fromJson(json, ExportProfile::class.java)
 
-            // Validate version
+            // Проверяем версию
             if (exportProfile.version != EXPORT_VERSION) {
                 return Result.failure(Exception("Неподдерживаемая версия формата экспорта: ${exportProfile.version}"))
             }
 
-            // Validate target profile exists
+            // Проверяем, существует ли целевой профиль
             val profileNames = getProfileNames(appCtx)
             if (!profileNames.contains(targetProfileName)) {
                 return Result.failure(Exception("Профиль '$targetProfileName' не найден"))
             }
 
-            // Save markers
+            // Сохраняем маркеры
             val markerPrefs = appCtx.getSharedPreferences("markers_data_$targetProfileName", MODE_PRIVATE)
             val markersJson = gson.toJson(exportProfile.markers)
             markerPrefs.edit().putString("markers_json", markersJson).commit()
 
-            // Save custom marker types
+            // Сохраняем пользовательские типы маркеров
             if (exportProfile.customMarkerTypes.isNotEmpty()) {
                 com.example.christmastrees.util.CustomMarkerManager.saveCustomTypes(
                     appCtx,
@@ -272,14 +272,14 @@ object ProfileManager {
                 )
             }
 
-            // Save app settings
+            // Сохраняем настройки приложения
             val settingsPrefs = appCtx.getSharedPreferences("app_settings_$targetProfileName", MODE_PRIVATE)
             settingsPrefs.edit()
                 .putBoolean("music_enabled", exportProfile.musicEnabled)
                 .putBoolean("snow_enabled", exportProfile.snowEnabled)
                 .commit()
 
-            // Save map settings
+            // Сохраняем настройки карты
             val mapPrefs = appCtx.getSharedPreferences("map_settings_$targetProfileName", MODE_PRIVATE)
             mapPrefs.edit()
                 .putFloat("lat", exportProfile.mapLat)
@@ -300,12 +300,12 @@ object ProfileManager {
         val settingsPrefs = context.getSharedPreferences("app_settings", MODE_PRIVATE)
         val mapPrefs = context.getSharedPreferences("map_settings", MODE_PRIVATE)
 
-        // Check if there's data to migrate
+        // Проверяем, есть ли данные для миграции
         if (markerPrefs.all.isEmpty() && settingsPrefs.all.isEmpty() && mapPrefs.all.isEmpty()) {
             return
         }
 
-        // Migrate markers
+        // Мигрируем маркеры
         val markerProfilePrefs = context.getSharedPreferences("markers_data_$profileName", MODE_PRIVATE)
         val markerEditor = markerProfilePrefs.edit()
         for ((key, value) in markerPrefs.all) {
@@ -320,7 +320,7 @@ object ProfileManager {
         }
         markerEditor.apply()
 
-        // Migrate app settings
+        // Мигрируем настройки приложения
         val settingsProfilePrefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
         val settingsEditor = settingsProfilePrefs.edit()
         for ((key, value) in settingsPrefs.all) {
@@ -335,7 +335,7 @@ object ProfileManager {
         }
         settingsEditor.apply()
 
-        // Migrate map settings
+        // Мигрируем настройки карты
         val mapProfilePrefs = context.getSharedPreferences("map_settings_$profileName", MODE_PRIVATE)
         val mapEditor = mapProfilePrefs.edit()
         for ((key, value) in mapPrefs.all) {
@@ -350,7 +350,7 @@ object ProfileManager {
         }
         mapEditor.apply()
 
-        // Clear old default files
+        // Очищаем старые файлы по умолчанию
         markerPrefs.edit().clear().apply()
         settingsPrefs.edit().clear().apply()
         mapPrefs.edit().clear().apply()

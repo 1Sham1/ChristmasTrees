@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,19 +31,19 @@ fun GarlandOverlay(
     bulbCount: Int = 12,
     sagRatio: Float = 0.3f
 ) {
-    // Christmas light colors
+    // Рождественские цвета лампочек
     val bulbColors = listOf(
-        Color(0xFFE53935), // red
-        Color(0xFF43A047), // green
-        Color(0xFFFFC107), // yellow
-        Color(0xFF1E88E5), // blue
-        Color(0xFFFF8F00), // orange
-        Color(0xFF8E24AA), // purple
-        Color(0xFF00BCD4), // cyan
-        Color(0xFFFF5252), // bright red
+        Color(0xFFE53935), // красный
+        Color(0xFF43A047), // зелёный
+        Color(0xFFFFC107), // жёлтый
+        Color(0xFF1E88E5), // синий
+        Color(0xFFFF8F00), // оранжевый
+        Color(0xFF8E24AA), // фиолетовый
+        Color(0xFF00BCD4), // голубой
+        Color(0xFFFF5252), // ярко-красный
     )
 
-    // Pre-compute bulb data
+    // Предварительно вычисляем данные лампочек
     val bulbData = remember(bulbCount) {
         List(bulbCount) { index ->
             BulbData(
@@ -55,7 +54,7 @@ fun GarlandOverlay(
         }
     }
 
-    // Animated alphas driven by LaunchedEffect
+    // Анимированные альфа-значения на LaunchedEffect
     var alphas by remember(bulbCount) {
         mutableStateOf(FloatArray(bulbCount) { 1f })
     }
@@ -66,14 +65,14 @@ fun GarlandOverlay(
             for (i in bulbData.indices) {
                 val bulb = bulbData[i]
                 val t = ((now / 1000000f) / 1200f + bulb.phase) % 1f
-                // Pulse: bright -> dim -> bright
+                // Импульс: яркий -> тусклый -> яркий
                 alphas[i] = if (t < 0.3f) {
                     0.4f + 0.6f * (t / 0.3f)
                 } else {
                     0.4f + 0.6f * ((1f - t) / 0.7f)
                 }
             }
-            delay(30) // ~30 FPS for smooth animation
+            delay(30) // ~30 FPS для плавной анимации
         }
     }
 
@@ -81,11 +80,11 @@ fun GarlandOverlay(
         val w = size.width
         val h = size.height
 
-        // Wire attachment points
+        // Точки крепления проволоки
         val startY = h * 0.15f
         val sag = h * sagRatio
 
-        // Build wire path using Compose Path
+        // Строим путь проволоки с помощью Compose Path
         val wirePath = androidx.compose.ui.graphics.Path().apply {
             moveTo(0f, startY)
             val segments = 60
@@ -105,7 +104,7 @@ fun GarlandOverlay(
             style = Stroke(width = 2f)
         )
 
-        // Draw bulbs along the wire
+        // Рисуем лампочки вдоль проволоки
         bulbData.forEachIndexed { index, bulb ->
             val t = bulb.fraction
             val sagAmount = sin(t * PI.toFloat()) * sag
@@ -114,7 +113,7 @@ fun GarlandOverlay(
 
             val alpha = alphas[index]
 
-            // Small wire from curve to bulb
+            // Маленький проводник от дуги до лампочки
             drawLine(
                 color = Color(0xFF795548).copy(alpha = 0.8f),
                 start = Offset(bulbX, bulbY),
@@ -122,7 +121,7 @@ fun GarlandOverlay(
                 strokeWidth = 1.5f
             )
 
-            // Bulb glow
+            // Свечение лампочки
             drawCircle(
                 color = bulb.color.copy(alpha = alpha * 0.4f),
                 radius = 24f,
@@ -130,7 +129,7 @@ fun GarlandOverlay(
                 style = Fill
             )
 
-            // Bulb body
+            // Корпус лампочки
             drawCircle(
                 color = bulb.color.copy(alpha = 0.5f + alpha * 0.5f),
                 radius = 12f,
@@ -138,7 +137,7 @@ fun GarlandOverlay(
                 style = Fill
             )
 
-            // Bulb highlight
+            // Блик на лампочке
             drawCircle(
                 color = Color.White.copy(alpha = 0.3f * alpha),
                 radius = 5f,
@@ -146,7 +145,7 @@ fun GarlandOverlay(
                 style = Fill
             )
 
-            // Metal base
+            // Металлический цоколь
             drawRect(
                 color = Color(0xFFB0BEC5).copy(alpha = 0.7f),
                 topLeft = Offset(bulbX - 6f, bulbY + 8f),

@@ -1,6 +1,5 @@
 package com.example.christmastrees.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,12 +19,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,20 +46,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.christmastrees.R
-import com.example.christmastrees.util.ProfileManager
 import com.example.christmastrees.ui.theme.ChristmasGreen
 import com.example.christmastrees.ui.theme.ChristmasGreenLight
-import com.example.christmastrees.ui.theme.ChristmasGold
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.AlertDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,12 +94,12 @@ fun ProfileManagementScreen(
                 }
             },
             actions = {
-                // Export button
+                // Кнопка экспорта
                 IconButton(onClick = {
                     if (profileNames.size == 1) {
                         showExportDialog = true
                     } else {
-                        // Show export dialog for each profile
+                        // Показать диалог экспорта для каждого профиля
                         showExportDialog = true
                     }
                 }) {
@@ -115,7 +109,7 @@ fun ProfileManagementScreen(
                         tint = ChristmasGreen
                     )
                 }
-                // Import button
+                // Кнопка импорта
                 IconButton(onClick = onImportProfile) {
                     Icon(
                         imageVector = Icons.Default.Download,
@@ -133,14 +127,14 @@ fun ProfileManagementScreen(
             },
         )
 
-        // Progress indicator while loading
+        // Индикатор прогресса во время загрузки
         LinearProgressIndicator(
             modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Profile list
+        // Список профилей
         if (profileNames.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Text(
@@ -176,7 +170,7 @@ fun ProfileManagementScreen(
         }
     }
 
-    // Create Profile Dialog
+    // Диалог создания профиля
     if (showCreateDialog) {
         CreateProfileDialog(
             onDismiss = { showCreateDialog = false },
@@ -189,7 +183,7 @@ fun ProfileManagementScreen(
         )
     }
 
-    // Rename Profile Dialog
+    // Диалог переименования профиля
     if (showRenameDialog) {
         RenameProfileDialog(
             currentName = profileToRename,
@@ -207,7 +201,7 @@ fun ProfileManagementScreen(
         )
     }
 
-    // Delete Confirmation Dialog
+    // Диалог подтверждения удаления
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -243,7 +237,7 @@ fun ProfileManagementScreen(
         )
     }
 
-    // Export Dialog - select profile to export
+    // Диалог экспорта — выбор профиля для экспорта
     if (showExportDialog) {
         ExportProfileDialog(
             profileNames = profileNames,
@@ -313,7 +307,7 @@ fun ProfileCard(
                 }
             }
 
-            // More menu
+            // Меню «ещё»
             Box {
                 IconButton(
                     onClick = { expandedMenu = !expandedMenu },
@@ -333,7 +327,7 @@ fun ProfileCard(
                         onMenuDismissed()
                     }
                 ) {
-                    // Rename option (available for all profiles including Default)
+                    // Опция переименования (доступна для всех профилей, включая Default)
                     DropdownMenuItem(
                         text = { Text("Переименовать") },
                         onClick = {
@@ -346,7 +340,7 @@ fun ProfileCard(
                         }
                     )
 
-                    // Delete option (only for non-Default profiles)
+                    // Опция удаления (только для профилей, отличных от Default)
                     if (!isDefault) {
                         DropdownMenuItem(
                             text = { Text("Удалить") },

@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Delay music start to avoid starting on swipe preview
+        // Задержка запуска музыки, чтобы избежать срабатывания при превью свайпа
         musicStartHandler.postDelayed(musicStartRunnable, 500)
     }
 
@@ -69,7 +69,7 @@ fun ChristmasTreesApp() {
     val appCtx = context.applicationContext
     val profileName = ProfileManager.getActiveProfile(appCtx)
 
-    // Ensure AudioManager is initialized (recovery after activity recreation)
+    // Гарантируем инициализацию AudioManager (восстановление после пересоздания activity)
     AudioManager.init(appCtx)
 
     val audioManager = AudioManager.get()

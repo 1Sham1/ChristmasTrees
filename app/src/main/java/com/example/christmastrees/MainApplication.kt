@@ -10,19 +10,19 @@ class MainApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         
-        // Initialize SettingsManager for persisting app preferences
+        // Инициализация SettingsManager для сохранения настроек приложения
         SettingsManager.init(this)
 
-        // Initialize ProfileManager for profile management
+        // Инициализация ProfileManager для управления профилями
         ProfileManager.init(this)
 
-        // Initialize osmdroid configuration directly without load()
-        // to avoid lifecycle observer registration issues
+        // Инициализация конфигурации osmdroid напрямую без load()
+        // чтобы избежать проблем с регистрацией lifecycle observer
         val config = Configuration.getInstance()
         config.setUserAgentValue("ChristmasTrees/1.0")
         config.tileFileSystemCacheMaxBytes = 50L * 1024 * 1024 * 1024
 
-        // Initialize AudioManager for background music
+        // Инициализация AudioManager для фоновой музыки
         AudioManager.init(this)
     }
 }

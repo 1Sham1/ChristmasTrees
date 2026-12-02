@@ -15,7 +15,7 @@ class LabelOverlay(
     private val markerSize: MarkerSize = MarkerSize.NORMAL
 ) : Overlay() {
 
-    // quantity is kept for backward compatibility but not used in rendering
+    // quantity сохранён для обратной совместимости, но не используется при отрисовке
 
     private val textBounds = Rect()
 

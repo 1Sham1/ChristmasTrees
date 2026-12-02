@@ -70,7 +70,7 @@ sealed class Screen(val route: String, val label: String, val icon: String) {
     object List : Screen("list", "Список", "📋")
 }
 
-// CompositionLocal to communicate settings dialog state to child screens
+// CompositionLocal для передачи состояния диалога настроек дочерним экранам
 val LocalShowSettingsDialog = compositionLocalOf { false }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,24 +88,24 @@ fun AppNavigation(
     var showMarkerPicker by remember { mutableStateOf(false) }
     var showProfileManagement by remember { mutableStateOf(false) }
 
-    // World map mode state
+    // Состояние режима мировой карты
     var isWorldMapMode by remember { mutableStateOf(false) }
 
-    // Profile management state
+    // Состояние управления профилями
     var profileNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var activeProfileName by remember { mutableStateOf("") }
     var showProfileSwitchDialog by remember { mutableStateOf(false) }
     var profileToSwitchTo by remember { mutableStateOf("") }
     var currentLayerFilters by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
 
-    // Snow settings state
+    // Состояние настроек снега
     var snowIntensity by remember { mutableStateOf(0) }
     var snowSize by remember { mutableStateOf(0) }
     var snowCount by remember { mutableStateOf(0) }
     var snowOpacity by remember { mutableStateOf(0) }
     var snowConfetti by remember { mutableStateOf(false) }
 
-    // Export/Import state
+    // Состояние экспорта/импорта
     var profileToExport by remember { mutableStateOf("") }
     var importResultMessage by remember { mutableStateOf<String?>(null) }
     var showImportResultDialog by remember { mutableStateOf(false) }
@@ -113,7 +113,7 @@ fun AppNavigation(
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Load profiles on composition
+    // Загрузка профилей при композиции
     LaunchedEffect(Unit) {
         profileNames = ProfileManager.getProfileNames(appCtx)
         activeProfileName = ProfileManager.getActiveProfile(appCtx)
@@ -121,7 +121,7 @@ fun AppNavigation(
         currentLayerFilters = SettingsManager.loadAllLayerFilters(appCtx, activeProfileName)
     }
 
-    // Reload world map mode, map style, and layer filters when active profile changes
+    // Перезагрузка режима мировой карты, стиля карты и фильтров слоёв при смене активного профиля
     LaunchedEffect(activeProfileName) {
         isWorldMapMode = SettingsManager.isWorldMapEnabled(appCtx, activeProfileName)
         currentLayerFilters = SettingsManager.loadAllLayerFilters(appCtx, activeProfileName)
@@ -132,7 +132,7 @@ fun AppNavigation(
         snowConfetti = SettingsManager.isSnowConfettiEnabled(appCtx, activeProfileName)
     }
 
-    // Reload profiles when profile management screen is shown
+    // Перезагрузка профилей при отображении экрана управления профилями
     LaunchedEffect(showProfileManagement) {
         if (showProfileManagement) {
             profileNames = ProfileManager.getProfileNames(appCtx)
@@ -140,7 +140,7 @@ fun AppNavigation(
         }
     }
 
-    // Export file launcher
+    // Запуск экспорта файла
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
         onResult = { uri ->
@@ -160,7 +160,7 @@ fun AppNavigation(
         }
     )
 
-    // Import file launcher
+    // Запуск импорта файла
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
         onResult = { uri ->
@@ -198,7 +198,7 @@ fun AppNavigation(
         val safeAudioManager = audioManager
             ?: throw IllegalStateException("AudioManager not initialized. Check MainApplication.")
 
-        // Snackbar host for notifications
+        // Хост Snackbar для уведомлений
         SnackbarHost(snackbarHostState) { data ->
             androidx.compose.material3.Snackbar(
                 snackbarData = data,
@@ -207,15 +207,15 @@ fun AppNavigation(
             )
         }
 
-        // Load music state from settings on startup
+        // Загрузка состояния музыки из настроек при запуске
         var isAudioPlaying by remember { mutableStateOf(SettingsManager.isMusicEnabled(safeAudioManager.appContext, activeProfileName)) }
 
-        // Sync music state on app resume
+        // Синхронизация состояния музыки при возобновлении работы приложения
         DisposableEffect(audioManager, lifecycleOwner, activeProfileName) {
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
                     isAudioPlaying = safeAudioManager.isPlaying
-                    // Reload music state from the active profile
+                    // Перезагрузка состояния музыки из активного профиля
                     isAudioPlaying = SettingsManager.isMusicEnabled(safeAudioManager.appContext, activeProfileName)
                 }
             }
@@ -225,7 +225,7 @@ fun AppNavigation(
             }
         }
 
-        // Read UI state values
+        // Чтение значений состояния UI
         val isSnowEnabled by viewModel.uiState::isSnowEnabled
 
         Column(modifier = Modifier.fillMaxSize()) {

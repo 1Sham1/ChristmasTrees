@@ -7,18 +7,18 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.example.christmastrees.data.CUSTOM_MARKER_PREFIX
 import com.example.christmastrees.data.CustomMarkerType
 import com.example.christmastrees.data.MarkerSize
 import com.example.christmastrees.data.MarkerType
 import com.example.christmastrees.data.MarkerTypeOrCustom
-import com.example.christmastrees.data.CUSTOM_MARKER_PREFIX
 import com.example.christmastrees.util.SettingsManager
 
 data class CustomMarkerCountEntry(
@@ -87,13 +87,13 @@ private fun computeCounts(m: List<Marker>, customTypes: List<CustomMarkerType> =
     var dSmallAcc = 0
     var gSmallAcc = 0
 
-    // Custom marker counts
+    // Счётчики пользовательских маркеров
     val customCountsMap = mutableMapOf<String, CustomMarkerCountEntry>()
 
     for (marker in m) {
         val mSize = marker.markerSize()
 
-        // Handle custom markers first
+        // Сначала обрабатываем пользовательские маркеры
         if (marker.type.startsWith(CUSTOM_MARKER_PREFIX)) {
             val customId = marker.type.removePrefix(CUSTOM_MARKER_PREFIX)
             val customType = customTypes.find { it.id == customId }
@@ -189,8 +189,8 @@ private fun computeCounts(m: List<Marker>, customTypes: List<CustomMarkerType> =
             }
         }
     }
-    // SMALL markers contribute 1/10 of their quantity to the total count.
-    // This is because small markers represent fractional coverage.
+    // МАЛЕНЬКИЕ маркеры вносят 1/10 от их количества в общий счёт.
+    // Это связано с тем, что маленькие маркеры представляют дробное покрытие.
     tTotal += tSmallAcc / 10
     sTotal += sSmallAcc / 10
     dTotal += dSmallAcc / 10
@@ -231,7 +231,7 @@ data class Marker(
             if (custom != null) {
                 MarkerTypeOrCustom.Custom(custom)
             } else {
-                // Custom type not found, default to CHRISTMAS_TREE
+                // Тип не найден, используем CHRISTMAS_TREE по умолчанию
                 MarkerTypeOrCustom.BuiltIn(MarkerType.CHRISTMAS_TREE)
             }
         } else {
@@ -353,13 +353,13 @@ class MarkersViewModel(
             if (markerList.isNotEmpty()) {
                 markers = markerList
                 
-                // Set nextId to be larger than any existing marker id
+                // Устанавливаем nextId больше любого существующего id маркера
                 val maxId = markerList.maxOfOrNull { it.id } ?: 0
                 nextId = maxId + 1
                 
                 android.util.Log.d("MarkersViewModel", "Loaded ${markerList.size} markers from storage")
                 
-                // Notify UI
+                // Уведомляем UI
                 onMarkersLoaded?.invoke(markerList.size)
             }
         } catch (e: Exception) {
@@ -508,10 +508,10 @@ class MarkersViewModel(
         uiState = uiState.copy(placeMarkerMode = PlaceMarkerMode.Idle)
         syncUiState()
         
-        // Save markers to storage
+        // Сохраняем маркеры в хранилище
         saveMarkers()
         
-        // Callback to add marker directly on map
+        // Callback для добавления маркера прямо на карту
         onMarkerAdded?.invoke(newMarker)
     }
 
@@ -521,7 +521,7 @@ class MarkersViewModel(
         syncUiState()
         saveMarkers()
         
-        // Notify UI to remove labeled marker ids for deleted marker
+        // Уведомляем UI об удалении id маркированных маркеров для удалённого маркера
         onMarkerDeleted?.invoke(removedId)
     }
 
@@ -632,10 +632,10 @@ class MarkersViewModel(
                 val appCtx = context.applicationContext
                 val locationManager = appCtx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
                 
-                // Try NETWORK_PROVIDER first (faster, works without GPS)
+                // Сначала пробуем NETWORK_PROVIDER (быстрее, работает без GPS)
                 var networkLocation = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
                 
-                // Fallback to GPS
+                // Резервный вариант — GPS
                 if (networkLocation == null) {
                     val gpsLocation = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                     if (gpsLocation != null) {
@@ -643,7 +643,7 @@ class MarkersViewModel(
                     }
                 }
                 
-                // Fallback to passive (other apps' location updates)
+                // Резервный вариант — passive (обновления местоположения других приложений)
                 if (networkLocation == null) {
                     val passiveLocation = locationManager.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
                     if (passiveLocation != null) {
@@ -679,14 +679,14 @@ class MarkersViewModel(
                     override fun onProviderEnabled(provider: String) {}
                     @Suppress("DEPRECATION")
                     override fun onStatusChanged(provider: String, status: Int, extras: Bundle) {
-                        // TODO: Migrate from deprecated LocationListener to FusedLocationProviderClient
+                        // TODO: Миграция с устаревшего LocationListener на FusedLocationProviderClient
                     }
                 }
                 
                 locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0, 0f, locationListener)
                 locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0f, locationListener)
                 
-                // Try to get immediate location
+                // Пытаемся получить немедленное местоположение
                 val location = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
                     ?: locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                 
