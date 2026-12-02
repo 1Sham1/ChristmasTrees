@@ -110,7 +110,7 @@ fun ProfileManagementScreen(
                     }
                 }) {
                     Icon(
-                        imageVector = Icons.Default.Download,
+                        imageVector = Icons.Default.Upload,
                         contentDescription = "Экспорт профиля",
                         tint = ChristmasGreen
                     )
@@ -118,7 +118,7 @@ fun ProfileManagementScreen(
                 // Import button
                 IconButton(onClick = onImportProfile) {
                     Icon(
-                        imageVector = Icons.Default.Upload,
+                        imageVector = Icons.Default.Download,
                         contentDescription = "Импорт профиля",
                         tint = ChristmasGreen
                     )
