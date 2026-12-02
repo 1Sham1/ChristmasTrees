@@ -102,6 +102,8 @@ fun AppNavigation(
     var snowIntensity by remember { mutableStateOf(0) }
     var snowSize by remember { mutableStateOf(0) }
     var snowCount by remember { mutableStateOf(0) }
+    var snowOpacity by remember { mutableStateOf(0) }
+    var snowConfetti by remember { mutableStateOf(false) }
 
     // Export/Import state
     var profileToExport by remember { mutableStateOf("") }
@@ -126,6 +128,8 @@ fun AppNavigation(
         snowIntensity = SettingsManager.getSnowIntensity(appCtx, activeProfileName)
         snowSize = SettingsManager.getSnowSize(appCtx, activeProfileName)
         snowCount = SettingsManager.getSnowCount(appCtx, activeProfileName)
+        snowOpacity = SettingsManager.getSnowOpacity(appCtx, activeProfileName)
+        snowConfetti = SettingsManager.isSnowConfettiEnabled(appCtx, activeProfileName)
     }
 
     // Reload profiles when profile management screen is shown
@@ -438,6 +442,16 @@ fun AppNavigation(
                 onSnowCountChange = { newValue ->
                     snowCount = newValue
                     viewModel.setSnowCount(newValue)
+                },
+                snowOpacity = snowOpacity,
+                onSnowOpacityChange = { newValue ->
+                    snowOpacity = newValue
+                    viewModel.setSnowOpacity(newValue)
+                },
+                isSnowConfettiEnabled = snowConfetti,
+                onSnowConfettiChange = { newValue ->
+                    snowConfetti = newValue
+                    viewModel.setSnowConfetti(newValue)
                 }
             )
 

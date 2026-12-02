@@ -57,6 +57,8 @@ data class UiState(
     val snowIntensity: Int = 0,
     val snowSize: Int = 0,
     val snowCount: Int = 0,
+    val snowOpacity: Int = 0,
+    val isSnowConfettiEnabled: Boolean = false,
     val showOwnerSearchHint: Boolean = false,
     val centerOnLocation: Boolean = false
 )
@@ -266,11 +268,15 @@ class MarkersViewModel(
             val snowIntensity = loadSnowIntensity()
             val snowSize = loadSnowSize()
             val snowCount = loadSnowCount()
+            val snowOpacity = loadSnowOpacity()
+            val snowConfetti = loadSnowConfetti()
             uiState = uiState.copy(
                 isSnowEnabled = snowEnabled,
                 snowIntensity = snowIntensity,
                 snowSize = snowSize,
-                snowCount = snowCount
+                snowCount = snowCount,
+                snowOpacity = snowOpacity,
+                isSnowConfettiEnabled = snowConfetti
             )
             syncUiState()
         } catch (e: Exception) {
@@ -418,6 +424,16 @@ class MarkersViewModel(
         SettingsManager.saveSnowCount(context, count, profileName)
     }
 
+    fun setSnowOpacity(opacity: Int) {
+        uiState = uiState.copy(snowOpacity = opacity)
+        SettingsManager.saveSnowOpacity(context, opacity, profileName)
+    }
+
+    fun setSnowConfetti(confetti: Boolean) {
+        uiState = uiState.copy(isSnowConfettiEnabled = confetti)
+        SettingsManager.saveSnowConfettiEnabled(context, confetti, profileName)
+    }
+
     private fun loadSnowState(): Boolean {
         return SettingsManager.isSnowEnabled(context, profileName)
     }
@@ -432,6 +448,14 @@ class MarkersViewModel(
 
     private fun loadSnowCount(): Int {
         return SettingsManager.getSnowCount(context, profileName)
+    }
+
+    private fun loadSnowOpacity(): Int {
+        return SettingsManager.getSnowOpacity(context, profileName)
+    }
+
+    private fun loadSnowConfetti(): Boolean {
+        return SettingsManager.isSnowConfettiEnabled(context, profileName)
     }
 
     fun toggleOwnerSearchHint() {

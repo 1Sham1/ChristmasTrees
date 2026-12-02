@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
@@ -52,6 +53,11 @@ import com.example.christmastrees.R
 import com.example.christmastrees.ui.theme.ChristmasGold
 import com.example.christmastrees.ui.theme.ChristmasGreen
 import com.example.christmastrees.util.SettingsManager
+
+sealed interface ExpandedSection {
+    object Snow : ExpandedSection
+    object Filters : ExpandedSection
+}
 
 /**
  * Диалог настроек приложения с управлением аудио и анимацией снега.
@@ -76,9 +82,14 @@ fun SettingsDialog(
     snowSize: Int = 0,
     onSnowSizeChange: (Int) -> Unit = {},
     snowCount: Int = 0,
-    onSnowCountChange: (Int) -> Unit = {}
+    onSnowCountChange: (Int) -> Unit = {},
+    snowOpacity: Int = 0,
+    onSnowOpacityChange: (Int) -> Unit = {},
+    isSnowConfettiEnabled: Boolean = false,
+    onSnowConfettiChange: (Boolean) -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+
     if (isOpen) {
         Box(
             modifier = Modifier
@@ -151,11 +162,17 @@ fun SettingsDialog(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // Настройки снега — раскрывающаяся секция
-                    var snowExpanded by remember { mutableStateOf(false) }
+                    var expandedSection by remember { mutableStateOf<ExpandedSection?>(null) }
+
+                    val snowExpanded = expandedSection == ExpandedSection.Snow
+                    val filtersExpanded = expandedSection == ExpandedSection.Filters
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { snowExpanded = !snowExpanded }
+                            .clickable {
+                            expandedSection = if (snowExpanded) null else ExpandedSection.Snow
+                        }
                             .padding(vertical = 4.dp)
                             .padding(horizontal = 4.dp)
                             .background(
@@ -227,6 +244,31 @@ fun SettingsDialog(
                             onValueChange = onSnowCountChange
                         )
 
+                        // Ползунок прозрачности
+                        SnowSliderRow(
+                            label = context.getString(R.string.settings_snow_opacity),
+                            value = snowOpacity,
+                            onValueChange = onSnowOpacityChange
+                        )
+
+                        // Переключатель режима конфетти
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = context.getString(R.string.settings_snow_confetti),
+                                modifier = Modifier.weight(1f),
+                                fontSize = 13.sp
+                            )
+                            Switch(
+                                checked = isSnowConfettiEnabled,
+                                onCheckedChange = onSnowConfettiChange
+                            )
+                        }
+
                         Spacer(modifier = Modifier.height(4.dp))
                     }
 
@@ -254,11 +296,12 @@ fun SettingsDialog(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // Фильтры маркеров — expandable submenu
-                    var filtersExpanded by remember { mutableStateOf(false) }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { filtersExpanded = !filtersExpanded }
+                            .clickable {
+                            expandedSection = if (filtersExpanded) null else ExpandedSection.Filters
+                        }
                             .padding(vertical = 4.dp)
                             .padding(horizontal = 4.dp)
                             .background(
@@ -358,7 +401,7 @@ private fun SnowSliderRow(
     value: Int,
     onValueChange: (Int) -> Unit
 ) {
-    val labels = listOf("0%", "25%", "50%", "75%", "100%")
+    val labels = listOf("0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%")
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -383,8 +426,13 @@ private fun SnowSliderRow(
         Slider(
             value = value.toFloat(),
             onValueChange = { onValueChange(it.toInt()) },
-            valueRange = 0f..4f,
-            steps = 4,
+            valueRange = 0f..10f,
+            steps = 10,
+            colors = SliderDefaults.colors(
+                thumbColor = ChristmasGreen,
+                activeTrackColor = ChristmasGreen,
+                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+            ),
             modifier = Modifier.fillMaxWidth()
         )
     }

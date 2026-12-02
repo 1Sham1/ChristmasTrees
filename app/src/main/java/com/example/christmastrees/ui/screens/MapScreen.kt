@@ -1056,7 +1056,9 @@ fun MapScreen(
                 modifier = Modifier.fillMaxSize(),
                 snowflakeCount = computeSnowflakeCount(uiState.snowCount),
                 snowSize = uiState.snowSize,
-                snowIntensity = uiState.snowIntensity
+                snowIntensity = uiState.snowIntensity,
+                isConfettiMode = uiState.isSnowConfettiEnabled,
+                snowOpacity = uiState.snowOpacity
             )
         }
         
@@ -1841,14 +1843,7 @@ private fun createEmojiMarkerBitmap(emoji: String, quantity: Int, size: com.exam
 }
 
 private fun computeSnowflakeCount(level: Int): Int {
-    return when (level) {
-        0 -> 5
-        1 -> 19
-        2 -> 33
-        3 -> 46
-        4 -> 60
-        else -> 15
-    }
+    return maxOf(5, minOf(120, 5 + (level * 115) / 10))
 }
 
 private fun drawRealisticTree(canvas: Canvas, size: Int) {

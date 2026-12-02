@@ -11,6 +11,8 @@ object SettingsManager {
     private const val KEY_SNOW_INTENSITY = "snow_intensity"
     private const val KEY_SNOW_SIZE = "snow_size"
     private const val KEY_SNOW_COUNT = "snow_count"
+    private const val KEY_SNOW_OPACITY = "snow_opacity"
+    private const val KEY_SNOW_CONFETTI = "snow_confetti"
 
     private const val MAP_PREFS_NAME = "map_settings"
     private const val KEY_MAP_LAT = "lat"
@@ -47,6 +49,12 @@ object SettingsManager {
         }
         if (!prefs.contains(KEY_SNOW_COUNT)) {
             prefs.edit().putInt(KEY_SNOW_COUNT, 0).apply()
+        }
+        if (!prefs.contains(KEY_SNOW_OPACITY)) {
+            prefs.edit().putInt(KEY_SNOW_OPACITY, 0).apply()
+        }
+        if (!prefs.contains(KEY_SNOW_CONFETTI)) {
+            prefs.edit().putBoolean(KEY_SNOW_CONFETTI, false).apply()
         }
     }
 
@@ -98,6 +106,26 @@ object SettingsManager {
     fun saveSnowCount(context: Context, count: Int, profileName: String) {
         val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
         prefs.edit().putInt(KEY_SNOW_COUNT, count).apply()
+    }
+
+    fun getSnowOpacity(context: Context, profileName: String): Int {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        return prefs.getInt(KEY_SNOW_OPACITY, 0)
+    }
+
+    fun saveSnowOpacity(context: Context, opacity: Int, profileName: String) {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        prefs.edit().putInt(KEY_SNOW_OPACITY, opacity).apply()
+    }
+
+    fun isSnowConfettiEnabled(context: Context, profileName: String): Boolean {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        return prefs.getBoolean(KEY_SNOW_CONFETTI, false)
+    }
+
+    fun saveSnowConfettiEnabled(context: Context, enabled: Boolean, profileName: String) {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        prefs.edit().putBoolean(KEY_SNOW_CONFETTI, enabled).apply()
     }
 
     fun saveMapPosition(context: Context, lat: Float, lon: Float, zoom: Float, profileName: String) {

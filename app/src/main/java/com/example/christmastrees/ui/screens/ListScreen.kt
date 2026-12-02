@@ -73,7 +73,9 @@ fun ListScreen(
                 modifier = Modifier.fillMaxSize(),
                 snowflakeCount = computeSnowflakeCount(viewModel.uiState.snowCount),
                 snowSize = viewModel.uiState.snowSize,
-                snowIntensity = viewModel.uiState.snowIntensity
+                snowIntensity = viewModel.uiState.snowIntensity,
+                isConfettiMode = viewModel.uiState.isSnowConfettiEnabled,
+                snowOpacity = viewModel.uiState.snowOpacity
             )
         }
         
@@ -135,14 +137,7 @@ fun ListScreen(
 }
 
 private fun computeSnowflakeCount(level: Int): Int {
-    return when (level) {
-        0 -> 5
-        1 -> 19
-        2 -> 33
-        3 -> 46
-        4 -> 60
-        else -> 15
-    }
+    return maxOf(5, minOf(120, 5 + (level * 115) / 10))
 }
 
 @Composable

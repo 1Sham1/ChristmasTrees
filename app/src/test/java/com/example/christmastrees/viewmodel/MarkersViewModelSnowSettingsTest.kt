@@ -102,4 +102,40 @@ class MarkersViewModelSnowSettingsTest {
         assertEquals(4, SettingsManager.getSnowIntensity(context, "SnowProfileA"))
         assertEquals(0, SettingsManager.getSnowIntensity(context, "SnowProfileB"))
     }
+
+    @Test
+    fun `init loads default snow opacity and confetti`() {
+        val viewModel = MarkersViewModel(context, profileName)
+        assertEquals(0, viewModel.uiState.snowOpacity)
+        assertFalse(viewModel.uiState.isSnowConfettiEnabled)
+    }
+
+    @Test
+    fun `setSnowOpacity updates state and persists`() {
+        val viewModel = MarkersViewModel(context, profileName)
+        viewModel.setSnowOpacity(3)
+
+        assertEquals(3, viewModel.uiState.snowOpacity)
+        assertEquals(3, com.example.christmastrees.util.SettingsManager.getSnowOpacity(context, profileName))
+    }
+
+    @Test
+    fun `setSnowConfetti updates state and persists`() {
+        val viewModel = MarkersViewModel(context, profileName)
+        viewModel.setSnowConfetti(true)
+
+        assertTrue(viewModel.uiState.isSnowConfettiEnabled)
+        assertTrue(com.example.christmastrees.util.SettingsManager.isSnowConfettiEnabled(context, profileName))
+    }
+
+    @Test
+    fun `snow opacity and confetti persist across ViewModel recreation`() {
+        val viewModel1 = MarkersViewModel(context, profileName)
+        viewModel1.setSnowOpacity(2)
+        viewModel1.setSnowConfetti(true)
+
+        val viewModel2 = MarkersViewModel(context, profileName)
+        assertEquals(2, viewModel2.uiState.snowOpacity)
+        assertTrue(viewModel2.uiState.isSnowConfettiEnabled)
+    }
 }

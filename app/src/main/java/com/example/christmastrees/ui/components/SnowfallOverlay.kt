@@ -25,12 +25,21 @@ import kotlin.random.Random
 fun SnowfallOverlay(
     modifier: Modifier = Modifier.fillMaxSize(),
     snowflakeCount: Int = 15,
-    snowSize: Int = 0,       // 0-4
-    snowIntensity: Int = 0   // 0-4
+    snowSize: Int = 0,
+    snowIntensity: Int = 0,
+    isConfettiMode: Boolean = false,
+    snowOpacity: Int = 0
 ) {
     val density = LocalDensity.current
-    val snowflakes = remember(snowflakeCount, snowSize) {
+    val snowflakes = remember(snowflakeCount, snowSize, snowOpacity, isConfettiMode) {
         List(snowflakeCount) { index ->
+            val baseOpacity = 0.2f + (snowOpacity * 0.2f)
+            val opacity = (baseOpacity + Random.nextFloat() * 0.15f).coerceIn(0f, 1f)
+            val color = if (isConfettiMode) {
+                Color(Random.nextFloat(), Random.nextFloat(), Random.nextFloat(), 1f)
+            } else {
+                Color.White
+            }
             Snowflake(
                 initialX = Random.nextFloat(),
                 initialY = Random.nextFloat(),
@@ -39,7 +48,8 @@ fun SnowfallOverlay(
                     val sizeMultiplier = 1f + (snowSize * 1.25f)
                     (baseSize * sizeMultiplier).toInt().coerceIn(2, 20).toDp()
                 },
-                opacity = Random.nextFloat() * 0.35f + 0.2f,
+                opacity = opacity,
+                color = color,
                 fallSpeed = Random.nextFloat() * 0.4f + 0.5f,
                 driftAmplitude = Random.nextFloat() * 20f + 10f,
                 driftPeriod = Random.nextInt(4000, 8000),
@@ -59,7 +69,7 @@ fun SnowfallOverlay(
     LaunchedEffect(snowflakes, snowIntensity) {
         snowflakes.forEachIndexed { index, sf ->
             val fallDuration = (sf.fallSpeed * 7000f).toInt()
-            val intensityMultiplier = 2.0 - (snowIntensity * 0.375f)
+            val intensityMultiplier = 2.0 - (snowIntensity * 0.175f)
             val adjustedDuration = (fallDuration * intensityMultiplier).toInt()
             val fallAnim = fallAnimatables[index]
             val driftAnim = driftAnimatables[index]
@@ -93,7 +103,7 @@ fun SnowfallOverlay(
             val y = (sf.initialY + progress) * size.height
 
             drawCircle(
-                color = Color.White.copy(alpha = sf.opacity),
+                color = sf.color.copy(alpha = sf.opacity),
                 radius = sf.size.toPx(),
                 center = Offset(x.toFloat(), y.toFloat())
             )
@@ -107,6 +117,7 @@ internal data class Snowflake(
     val initialY: Float,
     val size: Dp,
     val opacity: Float,
+    val color: Color,
     val fallSpeed: Float,
     val driftAmplitude: Float,
     val driftPeriod: Int,

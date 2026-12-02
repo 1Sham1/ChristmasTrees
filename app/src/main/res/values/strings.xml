@@ -53,6 +53,8 @@
     <string name="settings_snow_intensity">Интенсивность</string>
     <string name="settings_snow_size">Объём снежинок</string>
     <string name="settings_snow_count">Количество снега</string>
+    <string name="settings_snow_opacity">Яркость</string>
+    <string name="settings_snow_confetti">Режим конфетти</string>
 
     <!-- MarkerPickerBottomSheet -->
     <string name="picker_title">✨ Выберите тип объекта</string>

@@ -221,4 +221,45 @@ class SettingsManagerTest {
         assertEquals(0, SettingsManager.getSnowSize(context, "ProfileB"))
         assertEquals(0, SettingsManager.getSnowCount(context, "ProfileB"))
     }
+
+    @Test
+    fun `getSnowOpacity returns default 0 when not set`() {
+        val opacity = SettingsManager.getSnowOpacity(context, "TestProfile")
+        assertEquals(0, opacity)
+    }
+
+    @Test
+    fun `saveSnowOpacity and getSnowOpacity roundtrip`() {
+        for (level in 0..10) {
+            SettingsManager.saveSnowOpacity(context, level, "TestProfile")
+            assertEquals(level, SettingsManager.getSnowOpacity(context, "TestProfile"))
+        }
+    }
+
+    @Test
+    fun `isSnowConfettiEnabled returns default false when not set`() {
+        assertFalse(SettingsManager.isSnowConfettiEnabled(context, "TestProfile"))
+    }
+
+    @Test
+    fun `saveSnowConfettiEnabled and isSnowConfettiEnabled roundtrip`() {
+        SettingsManager.saveSnowConfettiEnabled(context, true, "TestProfile")
+        assertTrue(SettingsManager.isSnowConfettiEnabled(context, "TestProfile"))
+
+        SettingsManager.saveSnowConfettiEnabled(context, false, "TestProfile")
+        assertFalse(SettingsManager.isSnowConfettiEnabled(context, "TestProfile"))
+    }
+
+    @Test
+    fun `snow opacity and confetti settings are per-profile`() {
+        SettingsManager.saveSnowOpacity(context, 3, "ProfileA")
+        SettingsManager.saveSnowConfettiEnabled(context, true, "ProfileA")
+        SettingsManager.saveSnowOpacity(context, 0, "ProfileB")
+        SettingsManager.saveSnowConfettiEnabled(context, false, "ProfileB")
+
+        assertEquals(3, SettingsManager.getSnowOpacity(context, "ProfileA"))
+        assertTrue(SettingsManager.isSnowConfettiEnabled(context, "ProfileA"))
+        assertEquals(0, SettingsManager.getSnowOpacity(context, "ProfileB"))
+        assertFalse(SettingsManager.isSnowConfettiEnabled(context, "ProfileB"))
+    }
 }
