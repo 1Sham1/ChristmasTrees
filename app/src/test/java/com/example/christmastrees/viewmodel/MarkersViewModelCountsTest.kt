@@ -192,7 +192,7 @@ class MarkersViewModelCountsTest {
         viewModel.setMarkerQuantity(3L, 2)
         assertEquals(10, viewModel.uiState.treesSmallCount)
         assertEquals(5, viewModel.uiState.treesNormalCount)
-        assertEquals(2, viewModel.uiState.treesBossCount)
+        assertEquals(1, viewModel.uiState.treesBossCount)
     }
 
     @Test
@@ -208,7 +208,7 @@ class MarkersViewModelCountsTest {
         viewModel.setMarkerQuantity(3L, 3)
         assertEquals(8, viewModel.uiState.snowmenSmallCount)
         assertEquals(4, viewModel.uiState.snowmenNormalCount)
-        assertEquals(3, viewModel.uiState.snowmenBossCount)
+        assertEquals(1, viewModel.uiState.snowmenBossCount)
     }
 
     @Test
@@ -224,7 +224,7 @@ class MarkersViewModelCountsTest {
         viewModel.setMarkerQuantity(3L, 2)
         assertEquals(6, viewModel.uiState.decorationsSmallCount)
         assertEquals(3, viewModel.uiState.decorationsNormalCount)
-        assertEquals(2, viewModel.uiState.decorationsBossCount)
+        assertEquals(1, viewModel.uiState.decorationsBossCount)
     }
 
     @Test

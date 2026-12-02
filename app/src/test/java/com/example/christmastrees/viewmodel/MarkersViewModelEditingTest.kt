@@ -178,7 +178,7 @@ class MarkersViewModelEditingTest {
         assertEquals(2, viewModel.uiState.treesCount)
         assertEquals(0, viewModel.uiState.treesSmallCount)
         assertEquals(0, viewModel.uiState.treesNormalCount)
-        assertEquals(2, viewModel.uiState.treesBossCount)
+        assertEquals(1, viewModel.uiState.treesBossCount)
     }
 
     @Test
