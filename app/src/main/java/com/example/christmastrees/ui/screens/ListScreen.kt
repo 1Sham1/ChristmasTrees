@@ -69,7 +69,12 @@ fun ListScreen(
         GarlandOverlay(modifier = Modifier.fillMaxWidth().height(50.dp))
         val isSnowEnabled by viewModel.uiState::isSnowEnabled
         if (isSnowEnabled) {
-            SnowfallOverlay(modifier = Modifier.fillMaxSize())
+            SnowfallOverlay(
+                modifier = Modifier.fillMaxSize(),
+                snowflakeCount = computeSnowflakeCount(viewModel.uiState.snowCount),
+                snowSize = viewModel.uiState.snowSize,
+                snowIntensity = viewModel.uiState.snowIntensity
+            )
         }
         
         Column(modifier = Modifier
@@ -126,6 +131,17 @@ fun ListScreen(
             }
         }
         }
+    }
+}
+
+private fun computeSnowflakeCount(level: Int): Int {
+    return when (level) {
+        0 -> 5
+        1 -> 19
+        2 -> 33
+        3 -> 46
+        4 -> 60
+        else -> 15
     }
 }
 

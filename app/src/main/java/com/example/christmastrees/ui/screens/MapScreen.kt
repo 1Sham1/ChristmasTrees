@@ -1052,7 +1052,12 @@ fun MapScreen(
 
         // Snowfall overlay
         if (uiState.isSnowEnabled) {
-            SnowfallOverlay(modifier = Modifier.fillMaxSize())
+            SnowfallOverlay(
+                modifier = Modifier.fillMaxSize(),
+                snowflakeCount = computeSnowflakeCount(uiState.snowCount),
+                snowSize = uiState.snowSize,
+                snowIntensity = uiState.snowIntensity
+            )
         }
         
         // Marker counters at the top (drawn last = on top)
@@ -1833,6 +1838,17 @@ private fun createEmojiMarkerBitmap(emoji: String, quantity: Int, size: com.exam
     }
     
     return bitmap
+}
+
+private fun computeSnowflakeCount(level: Int): Int {
+    return when (level) {
+        0 -> 5
+        1 -> 19
+        2 -> 33
+        3 -> 46
+        4 -> 60
+        else -> 15
+    }
 }
 
 private fun drawRealisticTree(canvas: Canvas, size: Int) {

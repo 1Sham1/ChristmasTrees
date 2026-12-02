@@ -98,6 +98,11 @@ fun AppNavigation(
     var profileToSwitchTo by remember { mutableStateOf("") }
     var currentLayerFilters by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
 
+    // Snow settings state
+    var snowIntensity by remember { mutableStateOf(0) }
+    var snowSize by remember { mutableStateOf(0) }
+    var snowCount by remember { mutableStateOf(0) }
+
     // Export/Import state
     var profileToExport by remember { mutableStateOf("") }
     var importResultMessage by remember { mutableStateOf<String?>(null) }
@@ -118,6 +123,9 @@ fun AppNavigation(
     LaunchedEffect(activeProfileName) {
         isWorldMapMode = SettingsManager.isWorldMapEnabled(appCtx, activeProfileName)
         currentLayerFilters = SettingsManager.loadAllLayerFilters(appCtx, activeProfileName)
+        snowIntensity = SettingsManager.getSnowIntensity(appCtx, activeProfileName)
+        snowSize = SettingsManager.getSnowSize(appCtx, activeProfileName)
+        snowCount = SettingsManager.getSnowCount(appCtx, activeProfileName)
     }
 
     // Reload profiles when profile management screen is shown
@@ -415,7 +423,22 @@ fun AppNavigation(
                 },
                 onSnowToggle = { viewModel.toggleSnow() },
                 onProfilesClick = { showProfileManagement = true },
-                onClose = { showSettingsDialog = false }
+                onClose = { showSettingsDialog = false },
+                snowIntensity = snowIntensity,
+                onSnowIntensityChange = { newValue ->
+                    snowIntensity = newValue
+                    viewModel.setSnowIntensity(newValue)
+                },
+                snowSize = snowSize,
+                onSnowSizeChange = { newValue ->
+                    snowSize = newValue
+                    viewModel.setSnowSize(newValue)
+                },
+                snowCount = snowCount,
+                onSnowCountChange = { newValue ->
+                    snowCount = newValue
+                    viewModel.setSnowCount(newValue)
+                }
             )
 
             // Navigation bar with 3 buttons and garland overlay

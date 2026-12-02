@@ -54,6 +54,9 @@ data class UiState(
     val isLoadingLocation: Boolean = false,
     val placeMarkerMode: PlaceMarkerMode = PlaceMarkerMode.Idle,
     val isSnowEnabled: Boolean = true,
+    val snowIntensity: Int = 0,
+    val snowSize: Int = 0,
+    val snowCount: Int = 0,
     val showOwnerSearchHint: Boolean = false,
     val centerOnLocation: Boolean = false
 )
@@ -260,7 +263,15 @@ class MarkersViewModel(
             loadMarkersFromStorage()
             loadCustomTypesFromStorage()
             val snowEnabled = loadSnowState()
-            uiState = uiState.copy(isSnowEnabled = snowEnabled)
+            val snowIntensity = loadSnowIntensity()
+            val snowSize = loadSnowSize()
+            val snowCount = loadSnowCount()
+            uiState = uiState.copy(
+                isSnowEnabled = snowEnabled,
+                snowIntensity = snowIntensity,
+                snowSize = snowSize,
+                snowCount = snowCount
+            )
             syncUiState()
         } catch (e: Exception) {
             e.printStackTrace()
@@ -392,8 +403,35 @@ class MarkersViewModel(
         SettingsManager.saveSnowEnabled(context, newState, profileName)
     }
 
+    fun setSnowIntensity(intensity: Int) {
+        uiState = uiState.copy(snowIntensity = intensity)
+        SettingsManager.saveSnowIntensity(context, intensity, profileName)
+    }
+
+    fun setSnowSize(size: Int) {
+        uiState = uiState.copy(snowSize = size)
+        SettingsManager.saveSnowSize(context, size, profileName)
+    }
+
+    fun setSnowCount(count: Int) {
+        uiState = uiState.copy(snowCount = count)
+        SettingsManager.saveSnowCount(context, count, profileName)
+    }
+
     private fun loadSnowState(): Boolean {
         return SettingsManager.isSnowEnabled(context, profileName)
+    }
+
+    private fun loadSnowIntensity(): Int {
+        return SettingsManager.getSnowIntensity(context, profileName)
+    }
+
+    private fun loadSnowSize(): Int {
+        return SettingsManager.getSnowSize(context, profileName)
+    }
+
+    private fun loadSnowCount(): Int {
+        return SettingsManager.getSnowCount(context, profileName)
     }
 
     fun toggleOwnerSearchHint() {

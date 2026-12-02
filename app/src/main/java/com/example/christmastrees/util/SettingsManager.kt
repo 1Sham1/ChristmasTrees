@@ -8,6 +8,9 @@ object SettingsManager {
     private const val PREFS_NAME = "app_settings"
     private const val KEY_MUSIC_ENABLED = "music_enabled"
     private const val KEY_SNOW_ENABLED = "snow_enabled"
+    private const val KEY_SNOW_INTENSITY = "snow_intensity"
+    private const val KEY_SNOW_SIZE = "snow_size"
+    private const val KEY_SNOW_COUNT = "snow_count"
 
     private const val MAP_PREFS_NAME = "map_settings"
     private const val KEY_MAP_LAT = "lat"
@@ -36,6 +39,15 @@ object SettingsManager {
         if (!prefs.contains(KEY_SNOW_ENABLED)) {
             prefs.edit().putBoolean(KEY_SNOW_ENABLED, true).apply()
         }
+        if (!prefs.contains(KEY_SNOW_INTENSITY)) {
+            prefs.edit().putInt(KEY_SNOW_INTENSITY, 0).apply()
+        }
+        if (!prefs.contains(KEY_SNOW_SIZE)) {
+            prefs.edit().putInt(KEY_SNOW_SIZE, 0).apply()
+        }
+        if (!prefs.contains(KEY_SNOW_COUNT)) {
+            prefs.edit().putInt(KEY_SNOW_COUNT, 0).apply()
+        }
     }
 
     fun isMusicEnabled(context: Context, profileName: String): Boolean {
@@ -56,6 +68,36 @@ object SettingsManager {
     fun saveSnowEnabled(context: Context, enabled: Boolean, profileName: String) {
         val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
         prefs.edit().putBoolean(KEY_SNOW_ENABLED, enabled).apply()
+    }
+
+    fun getSnowIntensity(context: Context, profileName: String): Int {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        return prefs.getInt(KEY_SNOW_INTENSITY, 0)
+    }
+
+    fun saveSnowIntensity(context: Context, intensity: Int, profileName: String) {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        prefs.edit().putInt(KEY_SNOW_INTENSITY, intensity).apply()
+    }
+
+    fun getSnowSize(context: Context, profileName: String): Int {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        return prefs.getInt(KEY_SNOW_SIZE, 0)
+    }
+
+    fun saveSnowSize(context: Context, size: Int, profileName: String) {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        prefs.edit().putInt(KEY_SNOW_SIZE, size).apply()
+    }
+
+    fun getSnowCount(context: Context, profileName: String): Int {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        return prefs.getInt(KEY_SNOW_COUNT, 0)
+    }
+
+    fun saveSnowCount(context: Context, count: Int, profileName: String) {
+        val prefs = context.getSharedPreferences("app_settings_$profileName", MODE_PRIVATE)
+        prefs.edit().putInt(KEY_SNOW_COUNT, count).apply()
     }
 
     fun saveMapPosition(context: Context, lat: Float, lon: Float, zoom: Float, profileName: String) {

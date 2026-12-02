@@ -160,4 +160,65 @@ class SettingsManagerTest {
         assertEquals(20.0f, posB.lon, 0.001f)
         assertEquals(30.0f, posB.zoom, 0.001f)
     }
+
+    @Test
+    fun `getSnowIntensity returns default 0 when not set`() {
+        val intensity = SettingsManager.getSnowIntensity(context, "TestProfile")
+        assertEquals(0, intensity)
+    }
+
+    @Test
+    fun `saveSnowIntensity and getSnowIntensity roundtrip`() {
+        for (level in 0..4) {
+            SettingsManager.saveSnowIntensity(context, level, "TestProfile")
+            assertEquals(level, SettingsManager.getSnowIntensity(context, "TestProfile"))
+        }
+    }
+
+    @Test
+    fun `getSnowSize returns default 0 when not set`() {
+        val size = SettingsManager.getSnowSize(context, "TestProfile")
+        assertEquals(0, size)
+    }
+
+    @Test
+    fun `saveSnowSize and getSnowSize roundtrip`() {
+        for (level in 0..4) {
+            SettingsManager.saveSnowSize(context, level, "TestProfile")
+            assertEquals(level, SettingsManager.getSnowSize(context, "TestProfile"))
+        }
+    }
+
+    @Test
+    fun `getSnowCount returns default 0 when not set`() {
+        val count = SettingsManager.getSnowCount(context, "TestProfile")
+        assertEquals(0, count)
+    }
+
+    @Test
+    fun `saveSnowCount and getSnowCount roundtrip`() {
+        for (level in 0..4) {
+            SettingsManager.saveSnowCount(context, level, "TestProfile")
+            assertEquals(level, SettingsManager.getSnowCount(context, "TestProfile"))
+        }
+    }
+
+    @Test
+    fun `snow settings are per-profile`() {
+        SettingsManager.saveSnowIntensity(context, 4, "ProfileA")
+        SettingsManager.saveSnowSize(context, 3, "ProfileA")
+        SettingsManager.saveSnowCount(context, 2, "ProfileA")
+
+        SettingsManager.saveSnowIntensity(context, 0, "ProfileB")
+        SettingsManager.saveSnowSize(context, 0, "ProfileB")
+        SettingsManager.saveSnowCount(context, 0, "ProfileB")
+
+        assertEquals(4, SettingsManager.getSnowIntensity(context, "ProfileA"))
+        assertEquals(3, SettingsManager.getSnowSize(context, "ProfileA"))
+        assertEquals(2, SettingsManager.getSnowCount(context, "ProfileA"))
+
+        assertEquals(0, SettingsManager.getSnowIntensity(context, "ProfileB"))
+        assertEquals(0, SettingsManager.getSnowSize(context, "ProfileB"))
+        assertEquals(0, SettingsManager.getSnowCount(context, "ProfileB"))
+    }
 }

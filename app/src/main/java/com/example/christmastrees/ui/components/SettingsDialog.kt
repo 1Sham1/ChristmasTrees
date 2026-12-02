@@ -31,6 +31,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
@@ -69,7 +70,13 @@ fun SettingsDialog(
     isWorldMapMode: Boolean = false,
     onWorldMapToggle: () -> Unit = {},
     layerFilters: Map<String, Boolean> = emptyMap(),
-    onLayerFilterChange: (String, Boolean) -> Unit = { _, _ -> }
+    onLayerFilterChange: (String, Boolean) -> Unit = { _, _ -> },
+    snowIntensity: Int = 0,
+    onSnowIntensityChange: (Int) -> Unit = {},
+    snowSize: Int = 0,
+    onSnowSizeChange: (Int) -> Unit = {},
+    snowCount: Int = 0,
+    onSnowCountChange: (Int) -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     if (isOpen) {
@@ -143,33 +150,85 @@ fun SettingsDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Управление снегом
+                    // Настройки снега — раскрывающаяся секция
+                    var snowExpanded by remember { mutableStateOf(false) }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .clickable { snowExpanded = !snowExpanded }
+                            .padding(vertical = 4.dp)
+                            .padding(horizontal = 4.dp)
+                            .background(
+                                MaterialTheme.colorScheme.surfaceVariant,
+                                RoundedCornerShape(8.dp)
+                            ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "❄️",
                             fontSize = 20.sp,
-                            modifier = Modifier.padding(end = 12.dp)
+                            modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(
-                            text = if (isSnowEnabled) context.getString(R.string.settings_snow_on) else context.getString(R.string.settings_snow_off),
+                            text = context.getString(R.string.settings_snow_title),
                             modifier = Modifier.weight(1f),
                             fontSize = 14.sp
                         )
-                        IconButton(onClick = onSnowToggle) {
-                            Icon(
-                                imageVector = if (isSnowEnabled) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isSnowEnabled) context.getString(R.string.settings_snow_toggle_off) else context.getString(R.string.settings_snow_toggle_on),
-                                tint = ChristmasGold
-                            )
-                        }
+                        Icon(
+                            imageVector = if (snowExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                            contentDescription = if (snowExpanded) "Свернуть" else "Развернуть",
+                            tint = ChristmasGold,
+                            modifier = Modifier.padding(end = 4.dp)
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    if (snowExpanded) {
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        // Переключатель снега
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (isSnowEnabled) context.getString(R.string.settings_snow_on) else context.getString(R.string.settings_snow_off),
+                                modifier = Modifier.weight(1f),
+                                fontSize = 13.sp
+                            )
+                            IconButton(onClick = onSnowToggle) {
+                                Icon(
+                                    imageVector = if (isSnowEnabled) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (isSnowEnabled) context.getString(R.string.settings_snow_toggle_off) else context.getString(R.string.settings_snow_toggle_on),
+                                    tint = ChristmasGold
+                                )
+                            }
+                        }
+
+                        // Ползунок интенсивности
+                        SnowSliderRow(
+                            label = context.getString(R.string.settings_snow_intensity),
+                            value = snowIntensity,
+                            onValueChange = onSnowIntensityChange
+                        )
+
+                        // Ползунок объёма
+                        SnowSliderRow(
+                            label = context.getString(R.string.settings_snow_size),
+                            value = snowSize,
+                            onValueChange = onSnowSizeChange
+                        )
+
+                        // Ползунок количества
+                        SnowSliderRow(
+                            label = context.getString(R.string.settings_snow_count),
+                            value = snowCount,
+                            onValueChange = onSnowCountChange
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
 
                     // Профили
                     Row(
@@ -290,5 +349,43 @@ fun SettingsDialog(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SnowSliderRow(
+    label: String,
+    value: Int,
+    onValueChange: (Int) -> Unit
+) {
+    val labels = listOf("0%", "25%", "50%", "75%", "100%")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                modifier = Modifier.weight(1f),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = labels[value],
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onValueChange(it.toInt()) },
+            valueRange = 0f..4f,
+            steps = 4,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

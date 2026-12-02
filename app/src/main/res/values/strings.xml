@@ -49,6 +49,10 @@
     <string name="settings_snow_off">Снег выключен</string>
     <string name="settings_snow_toggle_on">Запустить снег</string>
     <string name="settings_snow_toggle_off">Остановить снег</string>
+    <string name="settings_snow_title">Настройки снега</string>
+    <string name="settings_snow_intensity">Интенсивность</string>
+    <string name="settings_snow_size">Объём снежинок</string>
+    <string name="settings_snow_count">Количество снега</string>
 
     <!-- MarkerPickerBottomSheet -->
     <string name="picker_title">✨ Выберите тип объекта</string>

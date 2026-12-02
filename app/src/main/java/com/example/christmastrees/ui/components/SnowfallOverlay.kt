@@ -24,15 +24,21 @@ import kotlin.random.Random
 @Composable
 fun SnowfallOverlay(
     modifier: Modifier = Modifier.fillMaxSize(),
-    snowflakeCount: Int = 15
+    snowflakeCount: Int = 15,
+    snowSize: Int = 0,       // 0-4
+    snowIntensity: Int = 0   // 0-4
 ) {
     val density = LocalDensity.current
-    val snowflakes = remember(snowflakeCount) {
+    val snowflakes = remember(snowflakeCount, snowSize) {
         List(snowflakeCount) { index ->
             Snowflake(
                 initialX = Random.nextFloat(),
                 initialY = Random.nextFloat(),
-                size = with(density) { Random.nextInt(2, 5).toDp() },
+                size = with(density) {
+                    val baseSize = Random.nextInt(2, 5)
+                    val sizeMultiplier = 1f + (snowSize * 1.25f)
+                    (baseSize * sizeMultiplier).toInt().coerceIn(2, 20).toDp()
+                },
                 opacity = Random.nextFloat() * 0.35f + 0.2f,
                 fallSpeed = Random.nextFloat() * 0.4f + 0.5f,
                 driftAmplitude = Random.nextFloat() * 20f + 10f,
@@ -50,15 +56,17 @@ fun SnowfallOverlay(
         snowflakes.map { Animatable(0f) }
     }
 
-    LaunchedEffect(snowflakes) {
+    LaunchedEffect(snowflakes, snowIntensity) {
         snowflakes.forEachIndexed { index, sf ->
             val fallDuration = (sf.fallSpeed * 7000f).toInt()
+            val intensityMultiplier = 2.0 - (snowIntensity * 0.375f)
+            val adjustedDuration = (fallDuration * intensityMultiplier).toInt()
             val fallAnim = fallAnimatables[index]
             val driftAnim = driftAnimatables[index]
 
             launch {
                 while (true) {
-                    fallAnim.animateTo(1f, tween<Float>(fallDuration, easing = LinearEasing))
+                    fallAnim.animateTo(1f, tween<Float>(adjustedDuration, easing = LinearEasing))
                     fallAnim.snapTo(0f)
                 }
             }

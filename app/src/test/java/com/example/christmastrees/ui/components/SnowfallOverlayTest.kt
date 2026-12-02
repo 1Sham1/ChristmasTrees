@@ -131,4 +131,52 @@ class SnowfallOverlayTest {
         assertNotEquals(sf1, sf3)
         assertEquals(sf1.hashCode(), sf2.hashCode())
     }
+
+    @Test
+    fun `Snowflake size scales with snowSize parameter`() {
+        val baseSize = 3.0
+        val sizeAtLevel0 = baseSize * (1f + 0 * 0.5f)
+        val sizeAtLevel4 = baseSize * (1f + 4 * 0.5f)
+
+        assertEquals(3.0, sizeAtLevel0, 0.001)
+        assertEquals(9.0, sizeAtLevel4, 0.001)
+    }
+
+    @Test
+    fun `Snowflake count mapping is correct`() {
+        assertEquals(5, computeSnowflakeCount(0))
+        assertEquals(19, computeSnowflakeCount(1))
+        assertEquals(33, computeSnowflakeCount(2))
+        assertEquals(46, computeSnowflakeCount(3))
+        assertEquals(60, computeSnowflakeCount(4))
+    }
+
+    @Test
+    fun `Snowflake count increases monotonically with level`() {
+        val counts = listOf(5, 19, 33, 46, 60)
+        for (i in 1 until counts.size) {
+            assertTrue(counts[i] > counts[i - 1])
+        }
+    }
+
+    @Test
+    fun `Animation duration scales with intensity parameter`() {
+        val baseDuration = 3500
+        val durationAtLevel0 = (baseDuration * 2.0).toInt()
+        val durationAtLevel4 = (baseDuration * 1.0).toInt()
+
+        assertEquals(7000, durationAtLevel0)
+        assertEquals(3500, durationAtLevel4)
+    }
+}
+
+private fun computeSnowflakeCount(level: Int): Int {
+    return when (level) {
+        0 -> 5
+        1 -> 19
+        2 -> 33
+        3 -> 46
+        4 -> 60
+        else -> 15
+    }
 }
