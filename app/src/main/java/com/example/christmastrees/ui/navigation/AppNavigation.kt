@@ -38,11 +38,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -54,6 +58,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.christmastrees.MainActivity
 import com.example.christmastrees.ui.components.GarlandOverlay
 import com.example.christmastrees.ui.components.GrinchOverlay
+import com.example.christmastrees.ui.components.MutableGrinchState
 import com.example.christmastrees.ui.components.ProfileManagementScreen
 import com.example.christmastrees.ui.components.SettingsDialog
 import com.example.christmastrees.ui.screens.ListScreen
@@ -112,13 +117,17 @@ fun AppNavigation(
     // Состояние настроек Гринча
     var isGrinchEnabled by remember { mutableStateOf(true) }
     var grinchFrequency by remember { mutableStateOf(GrinchSettingsManager.FREQUENCY_MEDIUM) }
-    var showGrinch by remember { mutableStateOf(false) }
+    var grinchCount by remember { mutableStateOf(GrinchSettingsManager.COUNT_DEFAULT) }
+    var grinchStates by remember { mutableStateOf<List<MutableGrinchState>>(emptyList()) }
     var grinchScheduleTrigger by remember { mutableStateOf(0) }
 
     // Состояние экспорта/импорта
     var profileToExport by remember { mutableStateOf("") }
     var importResultMessage by remember { mutableStateOf<String?>(null) }
     var showImportResultDialog by remember { mutableStateOf(false) }
+
+    // Размер экрана для GrinchOverlay
+    var screenContentSize by remember { mutableStateOf(IntSize.Zero) }
 
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -147,11 +156,12 @@ fun AppNavigation(
         GrinchSettingsManager.init(appCtx, activeProfileName)
         isGrinchEnabled = GrinchSettingsManager.isEnabled(appCtx, activeProfileName)
         grinchFrequency = GrinchSettingsManager.getFrequency(appCtx, activeProfileName)
+        grinchCount = GrinchSettingsManager.getCount(appCtx, activeProfileName)
     }
 
     // Автоматическое появление Гринча
-    LaunchedEffect(grinchScheduleTrigger, isGrinchEnabled, grinchFrequency) {
-        if (isGrinchEnabled && grinchFrequency > 0) {
+    LaunchedEffect(grinchScheduleTrigger, isGrinchEnabled, grinchFrequency, grinchStates) {
+        if (isGrinchEnabled && grinchFrequency > 0 && grinchStates.isEmpty()) {
             val delayMs = when (grinchFrequency) {
                 GrinchSettingsManager.FREQUENCY_LOW -> 60000L + Random.nextLong(60000L)
                 GrinchSettingsManager.FREQUENCY_MEDIUM -> 30000L + Random.nextLong(30000L)
@@ -159,7 +169,17 @@ fun AppNavigation(
                 else -> Long.MAX_VALUE
             }
             delay(delayMs)
-            showGrinch = true
+            // Создаём grinchCount Гринчей
+            val newStates = (0 until grinchCount).map { index ->
+                MutableGrinchState(
+                    index = index,
+                    position = IntOffset(0, 0),
+                    alpha = Animatable(0f),
+                    isLeavingState = androidx.compose.runtime.mutableStateOf(false),
+                    hasFadedInState = androidx.compose.runtime.mutableStateOf(false)
+                )
+            }
+            grinchStates = newStates
         }
     }
 
@@ -598,21 +618,38 @@ fun AppNavigation(
                     GrinchSettingsManager.saveFrequency(appCtx, newValue, activeProfileName)
                     // Если частота = 0 (выключено), скрыть Гринча
                     if (newValue == 0) {
-                        showGrinch = false
+                        grinchStates = emptyList()
                     }
+                },
+                grinchCount = grinchCount,
+                onGrinchCountChange = { newValue ->
+                    grinchCount = newValue
+                    GrinchSettingsManager.saveCount(appCtx, newValue, activeProfileName)
                 }
             )
 
             // Grinch Overlay (поверх всего)
-            GrinchOverlay(
-                grinchVisible = showGrinch,
-                onGrinchDismissed = {
-                    showGrinch = false
-                    // Перезапускаем таймер для следующего появления
-                    grinchScheduleTrigger += 1
-                },
-                audioManager = safeAudioManager
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { coords ->
+                        screenContentSize = coords.size
+                    }
+            ) {
+                GrinchOverlay(
+                    grinchStates = grinchStates, // State<List<GrinchState>>
+                    screenContentSize = screenContentSize,
+                    onGrinchDismissed = { index ->
+                        // Удаляем dismissed Гринча из списка
+                        grinchStates = grinchStates.filter { it.index != index }
+                        // Если все Гринчи исчезли — перезапускаем таймер
+                        if (grinchStates.isEmpty()) {
+                            grinchScheduleTrigger += 1
+                        }
+                    },
+                    audioManager = safeAudioManager
+                )
+            }
         }
     }
 }

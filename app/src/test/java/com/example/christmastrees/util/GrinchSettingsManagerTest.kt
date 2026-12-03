@@ -131,4 +131,91 @@ class GrinchSettingsManagerTest {
         assertEquals(GrinchSettingsManager.FREQUENCY_HIGH, read1)
         assertEquals(GrinchSettingsManager.FREQUENCY_HIGH, read2)
     }
+
+    @Test
+    fun `init sets default count to 1`() {
+        GrinchSettingsManager.init(context, testProfile)
+        assertEquals(GrinchSettingsManager.COUNT_DEFAULT, GrinchSettingsManager.getCount(context, testProfile))
+        assertEquals(1, GrinchSettingsManager.COUNT_DEFAULT)
+    }
+
+    @Test
+    fun `save and load count value 1`() {
+        GrinchSettingsManager.init(context, testProfile)
+
+        GrinchSettingsManager.saveCount(context, 1, testProfile)
+        assertEquals(1, GrinchSettingsManager.getCount(context, testProfile))
+    }
+
+    @Test
+    fun `save and load count value 2`() {
+        GrinchSettingsManager.init(context, testProfile)
+
+        GrinchSettingsManager.saveCount(context, 2, testProfile)
+        assertEquals(2, GrinchSettingsManager.getCount(context, testProfile))
+    }
+
+    @Test
+    fun `save and load count value 3`() {
+        GrinchSettingsManager.init(context, testProfile)
+
+        GrinchSettingsManager.saveCount(context, 3, testProfile)
+        assertEquals(3, GrinchSettingsManager.getCount(context, testProfile))
+    }
+
+    @Test
+    fun `count persists across reads`() {
+        GrinchSettingsManager.init(context, testProfile)
+
+        GrinchSettingsManager.saveCount(context, 3, testProfile)
+
+        val read1 = GrinchSettingsManager.getCount(context, testProfile)
+        val read2 = GrinchSettingsManager.getCount(context, testProfile)
+        val read3 = GrinchSettingsManager.getCount(context, testProfile)
+
+        assertEquals(3, read1)
+        assertEquals(3, read2)
+        assertEquals(3, read3)
+    }
+
+    @Test
+    fun `count is profile-specific`() {
+        val profile1 = "profile_grinch_a"
+        val profile2 = "profile_grinch_b"
+
+        GrinchSettingsManager.init(context, profile1)
+        GrinchSettingsManager.init(context, profile2)
+
+        GrinchSettingsManager.saveCount(context, 2, profile1)
+        GrinchSettingsManager.saveCount(context, 3, profile2)
+
+        assertEquals(2, GrinchSettingsManager.getCount(context, profile1))
+        assertEquals(3, GrinchSettingsManager.getCount(context, profile2))
+    }
+
+    @Test
+    fun `count is coerced to max value 3`() {
+        GrinchSettingsManager.init(context, testProfile)
+
+        GrinchSettingsManager.saveCount(context, 5, testProfile)
+        assertEquals(3, GrinchSettingsManager.getCount(context, testProfile))
+    }
+
+    @Test
+    fun `count is coerced to min value 1`() {
+        GrinchSettingsManager.init(context, testProfile)
+
+        GrinchSettingsManager.saveCount(context, 0, testProfile)
+        assertEquals(1, GrinchSettingsManager.getCount(context, testProfile))
+
+        GrinchSettingsManager.saveCount(context, -1, testProfile)
+        assertEquals(1, GrinchSettingsManager.getCount(context, testProfile))
+    }
+
+    @Test
+    fun `count constants have correct values`() {
+        assertEquals(1, GrinchSettingsManager.COUNT_MIN)
+        assertEquals(3, GrinchSettingsManager.COUNT_MAX)
+        assertEquals(1, GrinchSettingsManager.COUNT_DEFAULT)
+    }
 }

@@ -85,6 +85,10 @@
     <string name="grinch_settings_title">Настройки Гринча</string>
     <string name="grinch_settings_enabled">Показывать Гринча</string>
     <string name="grinch_settings_frequency">Частота появления Гринча</string>
+    <string name="grinch_settings_count">Количество за раз</string>
+    <string name="grinch_count_1">1</string>
+    <string name="grinch_count_2">2</string>
+    <string name="grinch_count_3">3</string>
     <string name="grinch_freq_off">Выключено</string>
     <string name="grinch_freq_low">Редко</string>
     <string name="grinch_freq_medium">Средне</string>

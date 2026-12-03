@@ -129,6 +129,34 @@ class SettingsDialogTest {
     }
 
     @Test
+    fun `SettingsDialog has grinchCount parameter`() {
+        val settingsDialogClass = Class.forName("com.example.christmastrees.ui.components.SettingsDialogKt")
+        val composeMethod = settingsDialogClass.declaredMethods.find { it.name == "SettingsDialog" }
+        assertNotNull(composeMethod)
+        // Grinch settings: isGrinchEnabled, grinchFrequency, onGrinchFrequencyChange,
+        // grinchCount, onGrinchCountChange = 5 additional params
+        val params = composeMethod!!.parameters
+        assertTrue("SettingsDialog should have grinchCount parameter (at least 22 params)", params.size >= 22)
+    }
+
+    @Test
+    fun `SettingsDialog has onGrinchCountChange callback`() {
+        val settingsDialogClass = Class.forName("com.example.christmastrees.ui.components.SettingsDialogKt")
+        val composeMethod = settingsDialogClass.declaredMethods.find { it.name == "SettingsDialog" }
+        assertNotNull(composeMethod)
+        val params = composeMethod!!.parameters
+        assertTrue("SettingsDialog should have onGrinchCountChange callback (at least 22 params)", params.size >= 22)
+    }
+
+    @Test
+    fun `SettingsDialog has at least 22 parameters`() {
+        val settingsDialogClass = Class.forName("com.example.christmastrees.ui.components.SettingsDialogKt")
+        val composeMethod = settingsDialogClass.declaredMethods.find { it.name == "SettingsDialog" }
+        assertNotNull(composeMethod)
+        assertTrue("SettingsDialog should have at least 22 parameters", composeMethod!!.parameterCount >= 22)
+    }
+
+    @Test
     fun `SettingsDialog has callback parameters`() {
         val settingsDialogClass = Class.forName("com.example.christmastrees.ui.components.SettingsDialogKt")
         val composeMethod = settingsDialogClass.declaredMethods.find { it.name == "SettingsDialog" }

@@ -19,6 +19,7 @@ import com.example.christmastrees.data.CustomMarkerType
 import com.example.christmastrees.data.MarkerSize
 import com.example.christmastrees.data.MarkerType
 import com.example.christmastrees.data.MarkerTypeOrCustom
+import com.example.christmastrees.util.GrinchSettingsManager
 import com.example.christmastrees.util.SettingsManager
 
 data class CustomMarkerCountEntry(
@@ -59,6 +60,7 @@ data class UiState(
     val snowCount: Int = 0,
     val snowOpacity: Int = 0,
     val isSnowConfettiEnabled: Boolean = false,
+    val grinchDisplayCount: Int = 1,
     val showOwnerSearchHint: Boolean = false,
     val centerOnLocation: Boolean = false
 )
@@ -270,13 +272,15 @@ class MarkersViewModel(
             val snowCount = loadSnowCount()
             val snowOpacity = loadSnowOpacity()
             val snowConfetti = loadSnowConfetti()
+            val grinchDisplayCount = loadGrinchCount()
             uiState = uiState.copy(
                 isSnowEnabled = snowEnabled,
                 snowIntensity = snowIntensity,
                 snowSize = snowSize,
                 snowCount = snowCount,
                 snowOpacity = snowOpacity,
-                isSnowConfettiEnabled = snowConfetti
+                isSnowConfettiEnabled = snowConfetti,
+                grinchDisplayCount = grinchDisplayCount
             )
             syncUiState()
         } catch (e: Exception) {
@@ -434,6 +438,11 @@ class MarkersViewModel(
         SettingsManager.saveSnowConfettiEnabled(context, confetti, profileName)
     }
 
+    fun setGrinchDisplayCount(count: Int) {
+        uiState = uiState.copy(grinchDisplayCount = count)
+        GrinchSettingsManager.saveCount(context, count, profileName)
+    }
+
     private fun loadSnowState(): Boolean {
         return SettingsManager.isSnowEnabled(context, profileName)
     }
@@ -456,6 +465,10 @@ class MarkersViewModel(
 
     private fun loadSnowConfetti(): Boolean {
         return SettingsManager.isSnowConfettiEnabled(context, profileName)
+    }
+
+    private fun loadGrinchCount(): Int {
+        return GrinchSettingsManager.getCount(context, profileName)
     }
 
     fun toggleOwnerSearchHint() {
