@@ -144,13 +144,12 @@ fun SettingsDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = if (isAudioPlaying) Icons.Default.MusicNote else Icons.Default.MusicOff,
-                            contentDescription = if (isAudioPlaying) context.getString(R.string.settings_music_toggle_off) else context.getString(R.string.settings_music_toggle_on),
-                            tint = ChristmasGold,
+                        Text(
+                            text = if (isAudioPlaying) "🎵" else "🔇",
+                            fontSize = 24.sp,
                             modifier = Modifier.padding(end = 12.dp)
                         )
                         Text(
@@ -158,13 +157,14 @@ fun SettingsDialog(
                             modifier = Modifier.weight(1f),
                             fontSize = 14.sp
                         )
-                        IconButton(onClick = onAudioToggle) {
-                            Icon(
-                                imageVector = if (isAudioPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isAudioPlaying) context.getString(R.string.settings_music_play) else context.getString(R.string.settings_music_pause),
-                                tint = ChristmasGold
-                            )
-                        }
+                        Icon(
+                            imageVector = if (isAudioPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (isAudioPlaying) context.getString(R.string.settings_music_play) else context.getString(R.string.settings_music_pause),
+                            tint = ChristmasGold,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clickable { onAudioToggle() }
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -181,8 +181,7 @@ fun SettingsDialog(
                             .clickable {
                             expandedSection = if (snowExpanded) null else ExpandedSection.Snow
                         }
-                            .padding(vertical = 4.dp)
-                            .padding(horizontal = 4.dp)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceVariant,
                                 RoundedCornerShape(8.dp)
@@ -191,8 +190,8 @@ fun SettingsDialog(
                     ) {
                         Text(
                             text = "❄️",
-                            fontSize = 20.sp,
-                            modifier = Modifier.padding(end = 8.dp)
+                            fontSize = 24.sp,
+                            modifier = Modifier.padding(end = 12.dp)
                         )
                         Text(
                             text = context.getString(R.string.settings_snow_title),
@@ -203,7 +202,7 @@ fun SettingsDialog(
                             imageVector = if (snowExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                             contentDescription = if (snowExpanded) "Свернуть" else "Развернуть",
                             tint = ChristmasGold,
-                            modifier = Modifier.padding(end = 4.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
 
@@ -285,18 +284,16 @@ fun SettingsDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onProfilesClick() }
-                            .padding(vertical = 4.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = "Профили",
-                            tint = ChristmasGold,
-                            modifier = Modifier.size(20.dp)
+                        Text(
+                            text = "👤",
+                            fontSize = 24.sp,
+                            modifier = Modifier.padding(end = 12.dp)
                         )
                         Text(
                             text = "Профили",
-                            modifier = Modifier.padding(start = 12.dp),
                             fontSize = 14.sp
                         )
                     }
@@ -310,8 +307,7 @@ fun SettingsDialog(
                             .clickable {
                             expandedSection = if (filtersExpanded) null else ExpandedSection.Filters
                         }
-                            .padding(vertical = 4.dp)
-                            .padding(horizontal = 4.dp)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceVariant,
                                 RoundedCornerShape(8.dp)
@@ -320,8 +316,8 @@ fun SettingsDialog(
                     ) {
                         Text(
                             text = "🔍",
-                            fontSize = 20.sp,
-                            modifier = Modifier.padding(end = 8.dp)
+                            fontSize = 24.sp,
+                            modifier = Modifier.padding(end = 12.dp)
                         )
                         Text(
                             text = context.getString(R.string.map_layers_title),
@@ -332,7 +328,7 @@ fun SettingsDialog(
                             imageVector = if (filtersExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                             contentDescription = if (filtersExpanded) "Свернуть" else "Развернуть",
                             tint = ChristmasGold,
-                            modifier = Modifier.padding(end = 4.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
 
@@ -357,8 +353,8 @@ fun SettingsDialog(
                             ) {
                                 Text(
                                     text = item.emoji,
-                                    fontSize = 16.sp,
-                                    modifier = Modifier.padding(end = 8.dp)
+                                    fontSize = 20.sp,
+                                    modifier = Modifier.padding(end = 12.dp)
                                 )
                                 Text(
                                     text = item.label,
@@ -379,12 +375,12 @@ fun SettingsDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = if (isWorldMapMode) "🌍" else "🏙️",
-                            fontSize = 20.sp,
+                            fontSize = 24.sp,
                             modifier = Modifier.padding(end = 12.dp)
                         )
                         Text(
@@ -409,8 +405,7 @@ fun SettingsDialog(
                             .clickable {
                             expandedSection = if (grinchExpanded) null else ExpandedSection.Grinch
                         }
-                            .padding(vertical = 4.dp)
-                            .padding(horizontal = 4.dp)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceVariant,
                                 RoundedCornerShape(8.dp)
@@ -419,8 +414,8 @@ fun SettingsDialog(
                     ) {
                         Text(
                             text = "🎭",
-                            fontSize = 20.sp,
-                            modifier = Modifier.padding(end = 8.dp)
+                            fontSize = 24.sp,
+                            modifier = Modifier.padding(end = 12.dp)
                         )
                         Text(
                             text = context.getString(R.string.grinch_settings_title),
@@ -431,7 +426,7 @@ fun SettingsDialog(
                             imageVector = if (grinchExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                             contentDescription = if (grinchExpanded) "Свернуть" else "Развернуть",
                             tint = ChristmasGold,
-                            modifier = Modifier.padding(end = 4.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
 
