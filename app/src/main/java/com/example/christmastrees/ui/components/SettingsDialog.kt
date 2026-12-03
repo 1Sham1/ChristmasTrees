@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.example.christmastrees.R
 import com.example.christmastrees.ui.theme.ChristmasGold
 import com.example.christmastrees.ui.theme.ChristmasGreen
+import com.example.christmastrees.util.GrinchSettingsManager
 import com.example.christmastrees.util.SettingsManager
 
 sealed interface ExpandedSection {
@@ -86,7 +87,11 @@ fun SettingsDialog(
     snowOpacity: Int = 0,
     onSnowOpacityChange: (Int) -> Unit = {},
     isSnowConfettiEnabled: Boolean = false,
-    onSnowConfettiChange: (Boolean) -> Unit = {}
+    onSnowConfettiChange: (Boolean) -> Unit = {},
+    // Grinch settings
+    isGrinchEnabled: Boolean = true,
+    grinchFrequency: Int = GrinchSettingsManager.FREQUENCY_MEDIUM,
+    onGrinchFrequencyChange: (Int) -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -389,6 +394,88 @@ fun SettingsDialog(
                             onCheckedChange = { onWorldMapToggle() }
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Частота появления Гринча
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "🎭", 
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                        Text(
+                            text = context.getString(R.string.grinch_settings_frequency),
+                            modifier = Modifier.weight(1f),
+                            fontSize = 13.sp
+                        )
+                    }
+
+                    // Выпадающее меню частоты Гринча
+                    var grinchFreqExpanded by remember { mutableStateOf(false) }
+                    Box {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 2.dp)
+                                .clickable { grinchFreqExpanded = true }
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceVariant,
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = when (grinchFrequency) {
+                                    GrinchSettingsManager.FREQUENCY_OFF -> context.getString(R.string.grinch_freq_off)
+                                    GrinchSettingsManager.FREQUENCY_LOW -> context.getString(R.string.grinch_freq_low)
+                                    GrinchSettingsManager.FREQUENCY_MEDIUM -> context.getString(R.string.grinch_freq_medium)
+                                    GrinchSettingsManager.FREQUENCY_HIGH -> context.getString(R.string.grinch_freq_high)
+                                    else -> context.getString(R.string.grinch_freq_medium)
+                                },
+                                modifier = Modifier.weight(1f),
+                                fontSize = 13.sp
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ArrowDropDown,
+                                contentDescription = "Частота",
+                                tint = ChristmasGold
+                            )
+                        }
+
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = grinchFreqExpanded,
+                            onDismissRequest = { grinchFreqExpanded = false }
+                        ) {
+                            arrayOf(
+                                GrinchSettingsManager.FREQUENCY_OFF to R.string.grinch_freq_off,
+                                GrinchSettingsManager.FREQUENCY_LOW to R.string.grinch_freq_low,
+                                GrinchSettingsManager.FREQUENCY_MEDIUM to R.string.grinch_freq_medium,
+                                GrinchSettingsManager.FREQUENCY_HIGH to R.string.grinch_freq_high
+                            ).forEach { (value, stringRes) ->
+                                DropdownMenuItem(
+                                    onClick = {
+                                        onGrinchFrequencyChange(value)
+                                        grinchFreqExpanded = false
+                                    },
+                                    text = {
+                                        Text(
+                                            text = context.getString(stringRes),
+                                            fontSize = 13.sp
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
         }

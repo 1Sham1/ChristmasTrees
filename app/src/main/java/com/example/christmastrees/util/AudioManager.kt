@@ -1,6 +1,7 @@
 ﻿package com.example.christmastrees.util
 
 import android.media.MediaPlayer
+import androidx.annotation.RawRes
 import androidx.compose.runtime.compositionLocalOf
 import com.example.christmastrees.R
 import com.example.christmastrees.util.ProfileManager
@@ -108,6 +109,18 @@ class AudioManager private constructor(private val context: android.content.Cont
             stop()
         } else {
             start()
+        }
+    }
+
+    fun playSound(@RawRes resourceId: Int) {
+        try {
+            val mp = MediaPlayer.create(context, resourceId)
+            mp?.setOnCompletionListener {
+                it.release()
+            }
+            mp?.start()
+        } catch (e: Exception) {
+            android.util.Log.e("AudioManager", "Failed to play sound", e)
         }
     }
 

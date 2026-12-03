@@ -53,17 +53,21 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.christmastrees.MainActivity
 import com.example.christmastrees.ui.components.GarlandOverlay
+import com.example.christmastrees.ui.components.GrinchOverlay
 import com.example.christmastrees.ui.components.ProfileManagementScreen
 import com.example.christmastrees.ui.components.SettingsDialog
 import com.example.christmastrees.ui.screens.ListScreen
 import com.example.christmastrees.ui.screens.MapScreen
+import com.example.christmastrees.util.GrinchSettingsManager
 import com.example.christmastrees.util.LocalAudioManager
 import com.example.christmastrees.util.ProfileManager
 import com.example.christmastrees.util.SettingsManager
 import com.example.christmastrees.viewmodel.MarkersViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.random.Random
 
 sealed class Screen(val route: String, val label: String, val icon: String) {
     object Map : Screen("map", "Карта", "🗺️")
@@ -105,6 +109,12 @@ fun AppNavigation(
     var snowOpacity by remember { mutableStateOf(0) }
     var snowConfetti by remember { mutableStateOf(false) }
 
+    // Состояние настроек Гринча
+    var isGrinchEnabled by remember { mutableStateOf(true) }
+    var grinchFrequency by remember { mutableStateOf(GrinchSettingsManager.FREQUENCY_MEDIUM) }
+    var showGrinch by remember { mutableStateOf(false) }
+    var grinchScheduleTrigger by remember { mutableStateOf(0) }
+
     // Состояние экспорта/импорта
     var profileToExport by remember { mutableStateOf("") }
     var importResultMessage by remember { mutableStateOf<String?>(null) }
@@ -130,6 +140,27 @@ fun AppNavigation(
         snowCount = SettingsManager.getSnowCount(appCtx, activeProfileName)
         snowOpacity = SettingsManager.getSnowOpacity(appCtx, activeProfileName)
         snowConfetti = SettingsManager.isSnowConfettiEnabled(appCtx, activeProfileName)
+    }
+
+    // Загрузка настроек Гринча при смене активного профиля
+    LaunchedEffect(activeProfileName) {
+        GrinchSettingsManager.init(appCtx, activeProfileName)
+        isGrinchEnabled = GrinchSettingsManager.isEnabled(appCtx, activeProfileName)
+        grinchFrequency = GrinchSettingsManager.getFrequency(appCtx, activeProfileName)
+    }
+
+    // Автоматическое появление Гринча
+    LaunchedEffect(grinchScheduleTrigger, isGrinchEnabled, grinchFrequency) {
+        if (isGrinchEnabled && grinchFrequency > 0) {
+            val delayMs = when (grinchFrequency) {
+                GrinchSettingsManager.FREQUENCY_LOW -> 60000L + Random.nextLong(60000L)
+                GrinchSettingsManager.FREQUENCY_MEDIUM -> 30000L + Random.nextLong(30000L)
+                GrinchSettingsManager.FREQUENCY_HIGH -> 8000L + Random.nextLong(7000L)
+                else -> Long.MAX_VALUE
+            }
+            delay(delayMs)
+            showGrinch = true
+        }
     }
 
     // Перезагрузка профилей при отображении экрана управления профилями
@@ -228,7 +259,8 @@ fun AppNavigation(
         // Чтение значений состояния UI
         val isSnowEnabled by viewModel.uiState::isSnowEnabled
 
-        Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 modifier = Modifier.weight(1f),
                 navController = navController,
@@ -405,58 +437,15 @@ fun AppNavigation(
                 )
             }
 
-            // Settings Dialog
-            SettingsDialog(
-                isOpen = showSettingsDialog && !showProfileManagement,
-                isAudioPlaying = isAudioPlaying,
-                isSnowEnabled = isSnowEnabled,
-                isWorldMapMode = isWorldMapMode,
-                layerFilters = currentLayerFilters,
-                onLayerFilterChange = { key, enabled ->
-                    currentLayerFilters = currentLayerFilters + (key to enabled)
-                    SettingsManager.saveLayerEnabled(appCtx, key, enabled, activeProfileName)
-                },
-                onWorldMapToggle = {
-                    isWorldMapMode = !isWorldMapMode
-                    SettingsManager.saveWorldMapEnabled(appCtx, isWorldMapMode, activeProfileName)
-                },
-                onAudioToggle = {
-                    safeAudioManager.toggle()
-                    isAudioPlaying = safeAudioManager.isPlaying
-                    SettingsManager.saveMusicEnabled(safeAudioManager.appContext, isAudioPlaying, activeProfileName)
-                },
-                onSnowToggle = { viewModel.toggleSnow() },
-                onProfilesClick = { showProfileManagement = true },
-                onClose = { showSettingsDialog = false },
-                snowIntensity = snowIntensity,
-                onSnowIntensityChange = { newValue ->
-                    snowIntensity = newValue
-                    viewModel.setSnowIntensity(newValue)
-                },
-                snowSize = snowSize,
-                onSnowSizeChange = { newValue ->
-                    snowSize = newValue
-                    viewModel.setSnowSize(newValue)
-                },
-                snowCount = snowCount,
-                onSnowCountChange = { newValue ->
-                    snowCount = newValue
-                    viewModel.setSnowCount(newValue)
-                },
-                snowOpacity = snowOpacity,
-                onSnowOpacityChange = { newValue ->
-                    snowOpacity = newValue
-                    viewModel.setSnowOpacity(newValue)
-                },
-                isSnowConfettiEnabled = snowConfetti,
-                onSnowConfettiChange = { newValue ->
-                    snowConfetti = newValue
-                    viewModel.setSnowConfetti(newValue)
-                }
-            )
+            }
+
 
             // Navigation bar with 3 buttons and garland overlay
-            Box {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+            ) {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 4.dp)
@@ -553,6 +542,77 @@ fun AppNavigation(
                     sagRatio = 0.02f
                 )
             }
+
+            // Settings Dialog (поверх контента, но под GrinchOverlay)
+            SettingsDialog(
+                isOpen = showSettingsDialog && !showProfileManagement,
+                isAudioPlaying = isAudioPlaying,
+                isSnowEnabled = isSnowEnabled,
+                isWorldMapMode = isWorldMapMode,
+                layerFilters = currentLayerFilters,
+                onLayerFilterChange = { key, enabled ->
+                    currentLayerFilters = currentLayerFilters + (key to enabled)
+                    SettingsManager.saveLayerEnabled(appCtx, key, enabled, activeProfileName)
+                },
+                onWorldMapToggle = {
+                    isWorldMapMode = !isWorldMapMode
+                    SettingsManager.saveWorldMapEnabled(appCtx, isWorldMapMode, activeProfileName)
+                },
+                onAudioToggle = {
+                    safeAudioManager.toggle()
+                    isAudioPlaying = safeAudioManager.isPlaying
+                    SettingsManager.saveMusicEnabled(safeAudioManager.appContext, isAudioPlaying, activeProfileName)
+                },
+                onSnowToggle = { viewModel.toggleSnow() },
+                onProfilesClick = { showProfileManagement = true },
+                onClose = { showSettingsDialog = false },
+                snowIntensity = snowIntensity,
+                onSnowIntensityChange = { newValue ->
+                    snowIntensity = newValue
+                    viewModel.setSnowIntensity(newValue)
+                },
+                snowSize = snowSize,
+                onSnowSizeChange = { newValue ->
+                    snowSize = newValue
+                    viewModel.setSnowSize(newValue)
+                },
+                snowCount = snowCount,
+                onSnowCountChange = { newValue ->
+                    snowCount = newValue
+                    viewModel.setSnowCount(newValue)
+                },
+                snowOpacity = snowOpacity,
+                onSnowOpacityChange = { newValue ->
+                    snowOpacity = newValue
+                    viewModel.setSnowOpacity(newValue)
+                },
+                isSnowConfettiEnabled = snowConfetti,
+                onSnowConfettiChange = { newValue ->
+                    snowConfetti = newValue
+                    viewModel.setSnowConfetti(newValue)
+                },
+                isGrinchEnabled = isGrinchEnabled,
+                grinchFrequency = grinchFrequency,
+                onGrinchFrequencyChange = { newValue ->
+                    grinchFrequency = newValue
+                    GrinchSettingsManager.saveFrequency(appCtx, newValue, activeProfileName)
+                    // Если частота = 0 (выключено), скрыть Гринча
+                    if (newValue == 0) {
+                        showGrinch = false
+                    }
+                }
+            )
+
+            // Grinch Overlay (поверх всего)
+            GrinchOverlay(
+                grinchVisible = showGrinch,
+                onGrinchDismissed = {
+                    showGrinch = false
+                    // Перезапускаем таймер для следующего появления
+                    grinchScheduleTrigger += 1
+                },
+                audioManager = safeAudioManager
+            )
         }
     }
 }

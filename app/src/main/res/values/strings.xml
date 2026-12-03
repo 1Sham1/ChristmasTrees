@@ -80,4 +80,13 @@
     <string name="map_layer_decorations">Украшения</string>
     <string name="map_layer_characters">Персонажи</string>
     <string name="map_layer_custom">Кастомные</string>
+
+    <!-- Grinch Settings -->
+    <string name="grinch_settings_title">Настройки Гринча</string>
+    <string name="grinch_settings_enabled">Показывать Гринча</string>
+    <string name="grinch_settings_frequency">Частота появления Гринча</string>
+    <string name="grinch_freq_off">Выключено</string>
+    <string name="grinch_freq_low">Редко</string>
+    <string name="grinch_freq_medium">Средне</string>
+    <string name="grinch_freq_high">Часто</string>
 </resources>
